@@ -6,7 +6,7 @@
  * desapercibido: el elemento queda sin estilo y la pieza se ve rota, pero no hay
  * ningún error que lo delate.
  *
- * Uso: node scratch/check_hub_classes.mjs
+ * Uso: node scripts/check_hub_classes.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +16,10 @@ const COMPONENTES = [
   'apps/hub/src/components/Navigation.tsx',
   'apps/hub/src/components/GameRail.tsx',
   'apps/hub/src/components/GameFocus.tsx',
+  'apps/hub/src/components/GameDetailPanel.tsx',
+  'apps/hub/src/components/WalletView.tsx',
+  'apps/hub/src/components/PassportView.tsx',
+  'apps/hub/src/components/LeagueStandings.tsx',
 ];
 
 const HOJAS = [
@@ -23,6 +27,10 @@ const HOJAS = [
   'apps/hub/src/app/ui-kit.css',
   'apps/hub/src/app/os-rail.css',
   'apps/hub/src/app/os-focus.css',
+  'apps/hub/src/app/os-detail.css',
+  'apps/hub/src/app/os-icons.css',
+  'apps/hub/src/app/os-views.css',
+  'apps/hub/src/app/os-compat.css',
 ];
 
 // Clases que vienen de otros componentes (vistas de pestaña) o son dinámicas.
@@ -39,22 +47,53 @@ for (const hoja of HOJAS) {
 console.log(`\n  Clases definidas en el CSS: ${definidas.size}`);
 
 // ── 2. Clases usadas en los componentes ─────────────────────────────────────
+//
+// Sólo se miran las cadenas que van DENTRO de un `className`. La versión anterior
+// barría todo el archivo buscando comillas simples, así que confundía con clases
+// cualquier valor de código (`tab === 'pc'`, `mode === 'WINS'`) y daba falsos
+// positivos que había que revisar a mano cada vez.
 const usadas = new Map();
+
+/** ¿La cadena va detrás de una comparación? Entonces es un valor, no una clase. */
+const esComparacion = (src, indice) => {
+  const antes = src.slice(Math.max(0, indice - 14), indice).trimEnd();
+  return /(===|!==|==|!=)$/.test(antes);
+};
+
+/** Añade las palabras de un texto como posibles clases. */
+function anotar(texto, nombre) {
+  for (const clase of texto.split(/\s+/)) {
+    // Se descartan las interpolaciones y los operadores de plantilla.
+    if (!clase || clase.includes('$') || clase.includes('}')) continue;
+    if (!usadas.has(clase)) usadas.set(clase, []);
+    usadas.get(clase).push(nombre);
+  }
+}
+
 for (const comp of COMPONENTES) {
   const src = fs.readFileSync(comp, 'utf8');
   const nombre = path.basename(comp);
 
-  // className="a b c"  ·  className={`a ${x ? 'b' : 'c'}`}
-  const literales = [...src.matchAll(/className=(?:"([^"]+)"|\{`([^`]+)`\})/g)];
-  for (const [, simple, plantilla] of literales) {
-    const texto = simple ?? plantilla ?? '';
-    // Se quitan las interpolaciones ${...} y se miran los literales de dentro.
-    const limpio = texto.replace(/\$\{[^}]*\}/g, ' ');
-    const dentro = [...texto.matchAll(/'([^']+)'/g)].map((m) => m[1]).join(' ');
-    for (const clase of `${limpio} ${dentro}`.split(/\s+/)) {
-      if (!clase || clase.includes('$')) continue;
-      if (!usadas.has(clase)) usadas.set(clase, []);
-      usadas.get(clase).push(nombre);
+  // className="a b c"
+  for (const m of src.matchAll(/className="([^"]*)"/g)) anotar(m[1], nombre);
+
+  // Plantillas: className={`a ${cond ? 'b' : 'c'}`}
+  for (const m of src.matchAll(/className=\{`([^`]*)`\}/g)) {
+    const cuerpo = m[1];
+    anotar(cuerpo.replace(/\$\{[^}]*\}/g, ' '), nombre);
+    for (const lit of cuerpo.matchAll(/'([^']*)'/g)) {
+      if (esComparacion(cuerpo, lit.index)) continue;
+      anotar(lit[1], nombre);
+    }
+  }
+
+  // Ternarios sueltos: className={cond ? 'a' : 'b'}
+  for (const m of src.matchAll(/className=\{[^`][^}]*\?([^:}]*):([^}]*)\}/g)) {
+    for (const rama of [m[1], m[2]]) {
+      for (const lit of rama.matchAll(/'([^']*)'/g)) {
+        if (esComparacion(rama, lit.index)) continue;
+        anotar(lit[1], nombre);
+      }
     }
   }
 }

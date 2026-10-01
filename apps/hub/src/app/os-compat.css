@@ -1,0 +1,57 @@
+/* ==============================================================================
+ * COMPATIBILIDAD — clases heredadas que otras vistas siguen usando
+ * ------------------------------------------------------------------------------
+ * La reescritura del armazón borró `hero-card` y `nav-link` de globals.css, pero
+ * cuatro componentes siguen usándolas:
+ *
+ *   PassportView · LeagueStandings · AuthModal · admin/page.tsx
+ *
+ * Se quedaron SIN ESTILO: cajas sin fondo ni borde y botones sin forma. En lugar
+ * de tocar los cuatro archivos, se redefinen aquí con el aspecto del sistema
+ * nuevo, de modo que cualquier vista que aún las use encaje en el panel.
+ *
+ * Cuando esas vistas se migren del todo, este archivo sobra.
+ * ============================================================================== */
+
+.hero-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 18px 20px;
+  box-shadow: 0 10px 25px rgba(12, 12, 14, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.nav-link {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link:hover {
+  color: var(--ink);
+  background: var(--pill-light);
+}
+
+.nav-link.active {
+  background: var(--pill-dark);
+  color: var(--on-dark);
+  box-shadow: 0 4px 12px rgba(12, 12, 14, 0.2);
+}
+
+/* Fila de pestañas o filtros que agrupa varios `nav-link`. */
+.nav-links {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  background: var(--pill-light);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+}

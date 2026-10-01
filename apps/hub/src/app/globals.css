@@ -300,36 +300,33 @@ body::before {
   white-space: nowrap;
 }
 
-/* Tarjeta de vista: ocupa todo el alto disponible y desplaza sólo si hace falta. */
+/* Zona de las vistas de pestaña.
+ *
+ * Cada vista decide su reparto interno (rejilla, columnas), así que el panel es
+ * una REJILLA de una sola columna: así los hijos pueden usar `flex: 1` o
+ * `grid-row` sin pelearse con un contenedor flex. Su desplazamiento es el último
+ * recurso, para que nada quede cortado sin salida. */
 .os-panel {
   position: relative;
   z-index: 2;
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  gap: clamp(9px, 1.2vw, 14px);
   overflow: auto;
   overscroll-behavior: contain;
-  padding-right: 2px;
+  padding-right: 3px;
+  /* Insinúa que hay más abajo sin dibujar una barra dura. */
+  scrollbar-gutter: stable;
 }
 
-/* Barra de desplazamiento discreta, acorde al papel. */
-.os-panel::-webkit-scrollbar,
-.os-rail::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
-}
-
-.os-panel::-webkit-scrollbar-thumb,
-.os-rail::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--mute) 45%, transparent);
-  border-radius: 999px;
-}
-
-.os-panel::-webkit-scrollbar-track,
-.os-rail::-webkit-scrollbar-track {
-  background: transparent;
+/* La vista que ocupa todo el alto disponible se marca con esta clase. */
+.os-panel > .llena {
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Títulos de las vistas que van dentro del panel. */

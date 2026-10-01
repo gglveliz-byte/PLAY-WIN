@@ -13,6 +13,8 @@ import '@/app/os-rail.css';
 import '@/app/os-focus.css';
 import '@/app/os-icons.css';
 import '@/app/os-detail.css';
+import '@/app/os-views.css';
+import '@/app/os-compat.css';
 
 const GAMES: RailGame[] = [
   {
@@ -222,7 +224,13 @@ export default function HubPage() {
               />
             )}
 
-            {activeTab === 'wallet' && <WalletView user={user} onOpenAuth={() => setIsAuthOpen(true)} />}
+            {/* La billetera es la única vista que se estira a todo el alto: tiene
+                una tabla que aprovecha cualquier espacio extra. */}
+            {activeTab === 'wallet' && (
+              <div className="llena">
+                <WalletView user={user} onOpenAuth={() => setIsAuthOpen(true)} />
+              </div>
+            )}
           </div>
         )}
       </div>

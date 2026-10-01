@@ -1,20 +1,28 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { IconFlecha, IconRecargar, IconMoneda, IconEscudo } from './UiIcons';
 
 interface WalletViewProps {
   user: any;
   onOpenAuth: () => void;
 }
 
+/**
+ * Billetera, reparto de premios y pase de temporada.
+ *
+ * Se rehizo para el armazón de panel: antes eran tres tarjetas grandes apiladas
+ * más una tabla larga, así que el contenido no cabía y quedaba cortado por el
+ * borde. Ahora es una rejilla de cuatro bloques compactos y el historial ocupa su
+ * propia zona con desplazamiento interno, de modo que lo importante (el saldo y
+ * las acciones) se ve siempre sin tener que desplazar nada.
+ */
 export function WalletView({ user, onOpenAuth }: WalletViewProps) {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      fetchTransactions();
-    }
+    if (user) fetchTransactions();
   }, [user]);
 
   const fetchTransactions = async () => {
@@ -22,9 +30,7 @@ export function WalletView({ user, onOpenAuth }: WalletViewProps) {
     try {
       const res = await fetch('/api/wallet/transactions');
       const data = await res.json();
-      if (data.success) {
-        setTransactions(data.transactions);
-      }
+      if (data.success) setTransactions(data.transactions);
     } catch (err) {
       console.error('[Transactions error]', err);
     } finally {
@@ -34,103 +40,105 @@ export function WalletView({ user, onOpenAuth }: WalletViewProps) {
 
   if (!user) {
     return (
-      <div className="hero-card" style={{ textAlign: 'center', padding: '60px 20px' }}>
-        <h2 style={{ fontSize: '26px', fontWeight: 900, marginBottom: '12px' }}>Billetera y Premios eSports</h2>
-        <p style={{ color: 'var(--mute)', marginBottom: '24px' }}>Inicia sesión para gestionar tus fondos, retiros PayPal y pases de temporada.</p>
-        <button onClick={onOpenAuth} className="btn-pill-3d btn-pill-primary">Iniciar Sesión ➔</button>
+      <div className="os-acceso">
+        <IconMoneda size={30} />
+        <h2 className="os-acceso-title">Billetera y premios eSports</h2>
+        <p className="os-acceso-sub">
+          Inicia sesión para gestionar tus fondos, los retiros por PayPal y tu pase de temporada.
+        </p>
+        <button onClick={onOpenAuth} className="btn-pill-3d btn-pill-primary">
+          <IconFlecha size={14} /> Iniciar sesión
+        </button>
       </div>
     );
   }
 
   const balance = parseFloat(user.wallet_balance || 0).toFixed(2);
 
-  const formatMethod = (provider: string) => {
+  const nombreMetodo = (provider: string) => {
     if (provider === 'WHOP') return 'Suscripción / Tarjeta';
     if (provider === 'PAYPAL') return 'PayPal Payout';
-    if (provider === 'SYSTEM') return 'Bolsa de Premios';
+    if (provider === 'SYSTEM') return 'Bolsa de premios';
     return provider;
   };
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginBottom: '32px' }}>
-        {/* Tarjeta de Saldo */}
-        <div className="warm-card">
-          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--orange)', letterSpacing: '1px' }}>SALDO DISPONIBLE</span>
-          <div style={{ fontSize: '42px', fontWeight: 900, color: 'var(--ink)', margin: '8px 0 16px' }}>
-            ${balance} <span style={{ fontSize: '16px', color: 'var(--mute)' }}>USD</span>
-          </div>
-          <p style={{ fontSize: '13px', color: 'var(--mute)', marginBottom: '20px' }}>
-            Fondos acumulados por victorias en Micro-Ligas semanales.
-          </p>
-          <button className="btn-pill-3d btn-pill-primary" style={{ width: '100%' }}>
-            Solicitar Retiro PayPal ➔
+    <div className="wallet-grid">
+      {/* Saldo: el dato principal, con las dos acciones a mano. */}
+      <section className="os-block wallet-saldo">
+        <span className="os-block-title">
+          <IconMoneda size={13} /> Saldo disponible
+        </span>
+        <div className="wallet-cifra">
+          ${balance} <em>USD</em>
+        </div>
+        <p className="wallet-nota">Acumulado por victorias en las micro-ligas semanales.</p>
+        <div className="wallet-acciones">
+          <button className="btn-pill-3d btn-pill-primary">
+            Retirar por PayPal <IconFlecha size={13} />
+          </button>
+          <button className="btn-pill-light" onClick={fetchTransactions} title="Actualizar movimientos">
+            <IconRecargar size={13} /> Actualizar
           </button>
         </div>
+      </section>
 
-        {/* Pase de Temporada */}
-        <div className="warm-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink)', letterSpacing: '1px' }}>PASE DE TEMPORADA</span>
-            <span style={{ background: 'var(--success)', color: 'var(--on-dark)', fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px' }}>ACTIVO</span>
-          </div>
-          <h3 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '8px' }}>Play Win Pro Pass</h3>
-          <p style={{ fontSize: '13px', color: 'var(--mute)', marginBottom: '20px' }}>
-            Acceso ilimitado a Micro-Ligas premiadas semanales sin cuota de entrada por partida.
-          </p>
-          <button className="btn-pill-3d btn-pill-dark" style={{ width: '100%' }}>
-            Gestionar Suscripción Pro
-          </button>
+      {/* Pase de temporada. */}
+      <section className="os-block">
+        <div className="os-block-head">
+          <span className="os-block-title">
+            <IconEscudo size={13} /> Pase de temporada
+          </span>
+          <span className="wallet-chip activo">ACTIVO</span>
+        </div>
+        <h3 className="wallet-titulo">Play Win Pro Pass</h3>
+        <p className="wallet-nota">
+          Acceso ilimitado a las micro-ligas premiadas, sin cuota de entrada por partida.
+        </p>
+        <button className="btn-pill-3d btn-pill-dark wallet-ancho">Gestionar suscripción</button>
+      </section>
+
+      {/* Dispersión de premios. */}
+      <section className="os-block">
+        <span className="os-block-title">Dispersión automática</span>
+        <h3 className="wallet-titulo">Retiros por PayPal</h3>
+        <p className="wallet-nota">
+          Los premios del domingo a las 23:59 UTC se envían a tu correo oficial:
+        </p>
+        <div className="wallet-correo">{user.paypal_email || user.email}</div>
+        <button className="btn-pill-3d btn-pill-light wallet-ancho">Actualizar correo</button>
+      </section>
+
+      {/* Historial: ocupa su propia zona y desplaza sólo por dentro. */}
+      <section className="os-block wallet-historial">
+        <div className="os-block-head">
+          <span className="os-block-title">Historial de premios</span>
+          <span className="os-block-meta">{transactions.length} movimientos</span>
         </div>
 
-        {/* Pasarela PayPal Payouts */}
-        <div className="warm-card">
-          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink)', letterSpacing: '1px' }}>DISPERSIÓN AUTOMÁTICA</span>
-          <h3 style={{ fontSize: '20px', fontWeight: 800, margin: '8px 0' }}>Retiros PayPal</h3>
-          <p style={{ fontSize: '13px', color: 'var(--mute)', marginBottom: '14px' }}>
-            Los premios del domingo a las 23:59 UTC se transfieren a tu correo oficial:
-          </p>
-          <div style={{ background: 'var(--pill-light)', padding: '10px 14px', borderRadius: '12px', fontSize: '13px', fontWeight: 700, marginBottom: '16px' }}>
-            {user.paypal_email || user.email}
-          </div>
-          <button className="btn-pill-3d btn-pill-light" style={{ width: '100%' }}>
-            Actualizar Correo PayPal
-          </button>
-        </div>
-      </div>
-
-      {/* Historial de Movimientos */}
-      <div className="hero-card">
-        <h3 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px' }}>Historial Oficial de Premios y Transacciones</h3>
         {loading ? (
-          <p style={{ color: 'var(--mute)' }}>Cargando movimientos de cuenta...</p>
+          <span className="os-block-meta">Cargando movimientos…</span>
         ) : transactions.length === 0 ? (
-          <p style={{ color: 'var(--mute)' }}>Aún no registras transacciones en tu cuenta.</p>
+          <span className="os-block-meta">Todavía no hay transacciones en tu cuenta.</span>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+          <div className="wallet-tabla-scroll">
+            <table className="wallet-tabla">
               <thead>
-                <tr style={{ borderBottom: '2px solid var(--line)', color: 'var(--mute)', fontSize: '11px', fontWeight: 800 }}>
-                  <th style={{ padding: '10px 14px' }}>FECHA</th>
-                  <th style={{ padding: '10px 14px' }}>CONCEPTO</th>
-                  <th style={{ padding: '10px 14px' }}>MÉTODO</th>
-                  <th style={{ padding: '10px 14px' }}>MONTO</th>
-                  <th style={{ padding: '10px 14px' }}>ESTADO</th>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Concepto</th>
+                  <th>Método</th>
+                  <th className="der">Monto</th>
                 </tr>
               </thead>
               <tbody>
                 {transactions.map((tx) => (
-                  <tr key={tx.id} style={{ borderBottom: '1px solid var(--line)' }}>
-                    <td style={{ padding: '12px 14px' }} suppressHydrationWarning>{new Date(tx.created_at).toLocaleDateString()}</td>
-                    <td style={{ padding: '12px 14px', fontWeight: 700 }}>{tx.type}</td>
-                    <td style={{ padding: '12px 14px' }}>{formatMethod(tx.provider)}</td>
-                    <td style={{ padding: '12px 14px', fontWeight: 800, color: tx.amount >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                  <tr key={tx.id}>
+                    <td suppressHydrationWarning>{new Date(tx.created_at).toLocaleDateString()}</td>
+                    <td className="fuerte">{tx.type}</td>
+                    <td>{nombreMetodo(tx.provider)}</td>
+                    <td className={tx.amount >= 0 ? 'der positivo' : 'der negativo'}>
                       {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} {tx.currency}
-                    </td>
-                    <td style={{ padding: '12px 14px' }}>
-                      <span style={{ background: 'var(--success)', color: 'var(--on-dark)', fontSize: '10px', padding: '2px 8px', borderRadius: '999px', fontWeight: 800 }}>
-                        {tx.status}
-                      </span>
                     </td>
                   </tr>
                 ))}
@@ -138,7 +146,7 @@ export function WalletView({ user, onOpenAuth }: WalletViewProps) {
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

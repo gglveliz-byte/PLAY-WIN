@@ -64,7 +64,7 @@ export function GameDetailPanel({ lobbyData, cargando, gameId }: GameDetailPanel
                 <span className="os-pilot-id">
                   <span className="os-pilot-pos">#{i + 1}</span>
                   <span className="os-pilot-avatar">{(p.username || '??').slice(0, 2).toUpperCase()}</span>
-                  <span style={{ minWidth: 0 }}>
+                  <span className="os-pilot-nombre">
                     <span className="os-pilot-name">{p.username}</span>
                     <span className="os-pilot-rating">Rating {p.skill_rating ?? '—'} MMR</span>
                   </span>

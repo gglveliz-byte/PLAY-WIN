@@ -308,3 +308,23 @@
     display: none;
   }
 }
+
+/* --- Barras de desplazamiento discretas, acordes al papel ---
+ * El panel y el carril son las dos únicas zonas que pueden desplazarse. La barra
+ * se afina y se tiñe para que no rompa la estética apergaminada. */
+.os-panel::-webkit-scrollbar,
+.os-rail::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.os-panel::-webkit-scrollbar-thumb,
+.os-rail::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--mute) 45%, transparent);
+  border-radius: 999px;
+}
+
+.os-panel::-webkit-scrollbar-track,
+.os-rail::-webkit-scrollbar-track {
+  background: transparent;
+}

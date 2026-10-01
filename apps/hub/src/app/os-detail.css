@@ -152,7 +152,17 @@
   flex-shrink: 0;
 }
 
+/* El nombre y el rating van APILADOS. Sin esto los dos `<span>` son inline, fluyen
+   en la misma línea y el rating se pega al nombre («progamer2026Rating 1510 MMR»). */
+.os-pilot-nombre {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
 .os-pilot-name {
+  display: block;
   font-size: 12px;
   font-weight: 700;
   color: var(--ink);
@@ -162,8 +172,10 @@
 }
 
 .os-pilot-rating {
+  display: block;
   font-size: 9.5px;
   color: var(--mute);
+  white-space: nowrap;
 }
 
 .os-pilot-sp {
