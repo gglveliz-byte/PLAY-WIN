@@ -1,38 +1,74 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@700;900&display=swap');
 
+/* ==============================================================================
+ * PLAY WIN — SISTEMA DE DISEÑO GLOBAL
+ * ==============================================================================
+ * Warm Editorial Tangerine eSports. Los tokens de la sección 1 son los oficiales
+ * del sistema (playwin-ui-experience) y NO se inventan colores nuevos.
+ *
+ * MODELO DE PANTALLA (importante):
+ * Esto no es una web que crece hacia abajo: es un PANEL DE CONSOLA. El armazón
+ * ocupa exactamente la ventana (100dvh) y no se desplaza. En escritorio todo el
+ * contenido queda visible sin scroll; el scroll sólo aparece dentro de una zona
+ * concreta cuando de verdad no cabe (tablas largas, móvil).
+ *
+ * Reglas que se derivan de esto y conviene no romper:
+ *   · Nada de `min-height: 100vh` en el body: sumado al padding, desborda.
+ *   · Las zonas que deben encajar usan `min-height: 0`, o el contenido las estira.
+ *   · Los estilos NO van en línea dentro del TSX: sin clases no hay adaptación
+ *     por breakpoint ni se pueden ajustar sin tocar la lógica.
+ * ============================================================================== */
+
 :root {
+  /* --- Fondos orgánicos y superficies --- */
   --bg: #dcdcdb;
   --hero-bg-1: #edecea;
   --hero-bg-2: #c8c7c5;
+  --card: #f2f1ee;
+
+  /* --- Tintas y tipografía --- */
   --ink: #0c0c0e;
   --ink-soft: #2a2a2d;
   --mute: #8a8780;
   --line: #dad6ce;
+
+  /* --- Acentos Tangerine eSports --- */
   --orange: #d2691a;
   --orange-2: #bb570f;
-  --card: #f2f1ee;
+
+  /* --- Píldoras e interacciones --- */
   --pill-dark: #0c0c0e;
   --pill-light: #e8e7e4;
   --shadow-warm: 0 18px 45px rgba(12, 12, 14, 0.08);
 
-  /* ---------------------------------------------------------------------------
-   * Tokens semánticos de ESTADO.
-   *
-   * Existen para no volver a escribir colores HEX sueltos en los componentes:
-   * antes había cinco verdes distintos (#1b8a36, #22c55e, #16a34a, #059669) y un
-   * rojo crudo (#ef4444) repartidos por el código (BUG-009).
-   *
-   * Están elegidos dentro de la paleta Warm Editorial: verdes y rojos
-   * apagados, terrosos, coherentes con el papel y la tinta del sistema.
-   * NO introducir azules ni verdes fluorescentes.
-   * ------------------------------------------------------------------------- */
-  --success: #1b8a36;         /* verde bosque: victorias, saldo positivo */
-  --success-strong: #15702c;  /* énfasis sobre --success */
-  --danger: #b3261e;          /* rojo terroso: errores, pérdidas */
-  --danger-strong: #8f1d17;   /* énfasis sobre --danger */
-  --warning: #a86a00;         /* ámbar tostado: avisos */
-  --accent-on-dark: #ffb366;  /* naranja claro legible sobre fondos oscuros */
-  --on-dark: #fff;            /* texto sobre superficies oscuras o de color */
+  /* --- Tokens semánticos de ESTADO ---
+   * Existen para no volver a escribir HEX sueltos en los componentes: antes había
+   * cinco verdes distintos y un rojo crudo repartidos por el código (BUG-009).
+   * Están dentro de la paleta Warm Editorial: verdes y rojos apagados, terrosos.
+   * NO introducir azules ni verdes fluorescentes. */
+  --success: #1b8a36;
+  --success-strong: #15702c;
+  --danger: #b3261e;
+  --danger-strong: #8f1d17;
+  --warning: #a86a00;
+  --accent-on-dark: #ffb366;
+  --on-dark: #fff;
+
+  /* --- Tipografía oficial --- */
+  --font-main: "Inter", system-ui, -apple-system, sans-serif;
+  --font-hud: "Orbitron", sans-serif;
+
+  /* --- Ritmo del armazón ---
+   * Un solo sitio para ajustar la densidad. El carril y las separaciones se
+   * escalan con la ALTURA de la ventana: sin esto, en un portátil de 768px el
+   * carril fijo de 168px se comía el espacio del contenido y obligaba a
+   * desplazar, que es justo lo que el panel no debe hacer. */
+  --shell-gap: clamp(8px, 1.4vh, 15px);
+  --shell-pad: clamp(9px, 1.6vh, 18px);
+  --topbar-h: clamp(48px, 7.2vh, 58px);
+  --rail-h: clamp(104px, 20vh, 168px);
+  --radius-shell: 26px;
+  --radius-card: 20px;
 }
 
 * {
@@ -41,223 +77,269 @@
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
+  height: 100%;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
+  font-family: var(--font-main);
   -webkit-font-smoothing: antialiased;
 }
 
+/* El armazón manda: el documento nunca desplaza. Sin esto, cualquier hijo alto
+   arrastra la página entera y aparecen dos barras de scroll. */
 body {
-  min-height: 100vh;
-  padding: 24px 20px;
+  overflow: hidden;
+  padding: 0;
 }
 
-/* Grano Analógico Mate */
+/* Grano analógico mate sobre todo el panel. */
 body::before {
   content: "";
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   pointer-events: none;
   z-index: 9999;
   opacity: 0.038;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
 
-/* Barra de Navegación Flotante en Píldora */
-.nav-pill-bar {
+/* ==============================================================================
+ * ARMAZÓN DE CONSOLA
+ * ------------------------------------------------------------------------------
+ * Tres filas: barra superior, contenido y carril de juegos. La del medio lleva
+ * `1fr` y `min-height: 0` para que sea ella la que cede espacio, no la ventana.
+ * ============================================================================== */
+.os-shell {
+  height: 100dvh;
+  max-height: 100dvh;
+  display: grid;
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--rail-h);
+  gap: var(--shell-gap);
+  padding: var(--shell-pad);
+  overflow: hidden;
+}
+
+/* La tarjeta contenedora aporta el degradado apergaminado y el redondeo. */
+.os-frame {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--hero-bg-1) 0%, var(--hero-bg-2) 100%);
+  z-index: -1;
+}
+
+/* --- Barra superior en píldora --- */
+.os-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 24px;
-  background: rgba(237, 236, 234, 0.88);
+  gap: 16px;
+  padding: 0 10px 0 16px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
   border: 1px solid var(--line);
   border-radius: 999px;
   backdrop-filter: blur(20px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  max-width: 1200px;
-  margin: 0 auto 28px;
-  position: sticky;
-  top: 16px;
-  z-index: 100;
+  min-width: 0;
 }
 
-.brand-badge {
+.os-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--ink);
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.os-brand img {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid rgba(210, 105, 26, 0.4);
+  box-shadow: 0 2px 8px rgba(210, 105, 26, 0.35);
+}
+
+.os-brand span {
   font-weight: 900;
-  font-size: 17px;
-  letter-spacing: -0.5px;
+  letter-spacing: 1px;
+  font-size: 13px;
+}
+
+/* Navegación central: cápsula con pestañas, como el menú de una consola. */
+.os-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--pill-light);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  margin: 0 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.os-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.os-tab:hover {
   color: var(--ink);
 }
 
-.brand-dot {
-  width: 10px;
-  height: 10px;
-  background: var(--orange);
-  border-radius: 50%;
-  box-shadow: 0 0 10px var(--orange);
-}
-
-.nav-links {
-  display: flex;
-  gap: 6px;
-  background: var(--pill-light);
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-}
-
-.nav-link {
-  padding: 8px 18px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  color: var(--ink-soft);
-  font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.nav-link.active {
+.os-tab.active {
   background: var(--pill-dark);
-  color: #fff;
+  color: var(--on-dark);
   box-shadow: 0 4px 12px rgba(12, 12, 14, 0.2);
 }
 
-/* Tarjeta Hero Principal */
-.hero-card {
-  border-radius: 28px;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--hero-bg-1) 0%, var(--hero-bg-2) 100%);
-  position: relative;
-  padding: 32px 36px;
-  box-shadow: var(--shadow-warm), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  border: 1px solid var(--line);
-  max-width: 1200px;
-  margin: 0 auto 32px;
-}
-
-/* Botones Píldora 3D */
-.btn-pill-3d {
-  display: inline-flex;
+.os-right {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 26px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(12, 12, 14, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  gap: 10px;
+  flex-shrink: 0;
 }
 
-.btn-pill-primary {
-  background: linear-gradient(135deg, var(--orange) 0%, var(--orange-2) 100%);
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(210, 105, 26, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-.btn-pill-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(210, 105, 26, 0.45);
-}
-
-.btn-pill-dark {
-  background: var(--pill-dark);
-  color: #fff;
-}
-
-.btn-pill-dark:hover {
-  transform: translateY(-2px);
-  background: #1c1c20;
-}
-
-.btn-pill-light {
+.os-clock {
+  font-size: 12px;
+  color: var(--mute);
   background: var(--pill-light);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 13px;
+  white-space: nowrap;
+}
+
+.os-clock strong {
   color: var(--ink);
-  border: 1px solid var(--line);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-.btn-pill-light:hover {
-  background: #dedcd7;
-}
-
-/* Tarjetas Secundarias */
-.warm-card {
+.os-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   background: var(--card);
-  border-radius: 22px;
-  padding: 24px;
   border: 1px solid var(--line);
-  box-shadow: 0 10px 25px rgba(12, 12, 14, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 999px;
+  padding: 4px 12px 4px 5px;
 }
 
-.warm-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 36px rgba(12, 12, 14, 0.08);
-}
-
-/* Modales y Diálogos */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(12, 12, 14, 0.65);
-  backdrop-filter: blur(12px);
+.os-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--on-dark);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  padding: 20px;
+  font-weight: 800;
+  font-size: 11px;
 }
 
-.modal-content {
-  background: var(--hero-bg-1);
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  max-width: 500px;
-  width: 100%;
-  padding: 36px;
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+.os-user strong {
+  font-size: 13px;
 }
 
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.94) translateY(12px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+.os-saldo {
+  background: var(--ink);
+  color: var(--on-dark);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
 }
 
-/* Iframe de Partida Flotante */
-.game-iframe-wrapper {
-  position: fixed;
-  inset: 0;
-  background: #000;
-  z-index: 2000;
+/* --- Área central: aquí vive la vista activa --- */
+.os-viewport {
+  position: relative;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
-.game-iframe-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
-  background: #0c0c0e;
-  border-bottom: 1px solid #2a2a2d;
-  color: #fff;
+/* Marca gigante translúcida de fondo (el «dermexcel-bg» de la referencia). */
+.os-watermark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2%;
+  z-index: 0;
+  text-align: center;
+  font-weight: 800;
+  font-size: clamp(90px, 17vw, 240px);
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  color: rgba(160, 158, 152, 0.3);
+  text-shadow: 0 2px 8px rgba(120, 118, 108, 0.08);
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
-.game-iframe-element {
+/* Tarjeta de vista: ocupa todo el alto disponible y desplaza sólo si hace falta. */
+.os-panel {
+  position: relative;
+  z-index: 2;
   flex: 1;
-  width: 100%;
-  height: 100%;
-  border: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+/* Barra de desplazamiento discreta, acorde al papel. */
+.os-panel::-webkit-scrollbar,
+.os-rail::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.os-panel::-webkit-scrollbar-thumb,
+.os-rail::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--mute) 45%, transparent);
+  border-radius: 999px;
+}
+
+.os-panel::-webkit-scrollbar-track,
+.os-rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Títulos de las vistas que van dentro del panel. */
+.os-panel-title {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.os-panel-sub {
+  font-size: 13px;
+  color: var(--mute);
 }

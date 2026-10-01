@@ -5,18 +5,26 @@ import React, { useState, useEffect } from 'react';
 interface NavigationProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
-  user: any;
+  user: { username: string; wallet_balance?: number | string } | null;
   onOpenAuth: () => void;
   onLogout: () => void;
 }
 
-export function Navigation({
-  activeTab,
-  setActiveTab,
-  user,
-  onOpenAuth,
-  onLogout,
-}: NavigationProps) {
+/** Pestañas del panel. El icono es decorativo; el texto manda. */
+const TABS = [
+  { id: 'games', label: 'Juegos 1v1', icon: '🎮' },
+  { id: 'leagues', label: 'Micro-Ligas', icon: '🏆' },
+  { id: 'passport', label: 'Pasaporte', icon: '🎫' },
+  { id: 'wallet', label: 'Billetera', icon: '💳' },
+];
+
+/**
+ * Barra superior del armazón: marca, pestañas y estado del jugador.
+ *
+ * Sustituye a la antigua barra pegajosa, que flotaba y tapaba el contenido al
+ * desplazar. Aquí vive dentro de la rejilla del panel, así que nunca se solapa.
+ */
+export function Navigation({ activeTab, setActiveTab, user, onOpenAuth, onLogout }: NavigationProps) {
   const [timeLeft, setTimeLeft] = useState('');
 
   useEffect(() => {
@@ -44,117 +52,46 @@ export function Navigation({
   }, []);
 
   return (
-    <nav className="nav-pill-bar">
-      <div
-        className="brand-badge"
-        onClick={() => setActiveTab('games')}
-        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '9px', padding: '3px 12px 3px 4px' }}
-      >
-        <img
-          src="/images/logo.jpg"
-          alt="Play Win eSports"
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '7px',
-            objectFit: 'cover',
-            boxShadow: '0 2px 8px rgba(210, 105, 26, 0.35)',
-            border: '1px solid rgba(210, 105, 26, 0.4)',
-          }}
-        />
-        <span style={{ fontWeight: 900, letterSpacing: '1px', fontSize: '13px' }}>PLAY WIN</span>
+    <nav className="os-topbar">
+      <button type="button" className="os-brand" onClick={() => setActiveTab('games')}>
+        <img src="/images/logo.jpg" alt="Play Win eSports" />
+        <span>PLAY WIN</span>
+      </button>
+
+      <div className="os-tabs" role="tablist">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={`os-tab ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            <span aria-hidden="true">{tab.icon}</span>
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      <div className="nav-links">
-        <button
-          className={`nav-link ${activeTab === 'games' ? 'active' : ''}`}
-          onClick={() => setActiveTab('games')}
-        >
-          Juegos 1v1
-        </button>
-        <button
-          className={`nav-link ${activeTab === 'leagues' ? 'active' : ''}`}
-          onClick={() => setActiveTab('leagues')}
-        >
-          Micro-Ligas
-        </button>
-        <button
-          className={`nav-link ${activeTab === 'passport' ? 'active' : ''}`}
-          onClick={() => setActiveTab('passport')}
-        >
-          Pasaporte
-        </button>
-        <button
-          className={`nav-link ${activeTab === 'wallet' ? 'active' : ''}`}
-          onClick={() => setActiveTab('wallet')}
-        >
-          Billetera & Premios
-        </button>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-        {/* Reloj Semanal en Tiempo Real */}
-        <div style={{
-          fontSize: '12px',
-          fontWeight: 600,
-          color: 'var(--mute)',
-          background: 'var(--pill-light)',
-          padding: '6px 14px',
-          borderRadius: '999px',
-          border: '1px solid var(--line)',
-        }} suppressHydrationWarning>
-          Fin de Temporada: <strong style={{ color: 'var(--ink)', fontFamily: 'monospace' }} suppressHydrationWarning>{timeLeft}</strong>
+      <div className="os-right">
+        <div className="os-clock" suppressHydrationWarning>
+          Cierra en <strong suppressHydrationWarning>{timeLeft}</strong>
         </div>
 
-        {/* Perfil o Botón de Autenticación */}
         {user ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: 'var(--card)',
-              padding: '4px 14px 4px 6px',
-              borderRadius: '999px',
-              border: '1px solid var(--line)',
-            }}>
-              <div style={{
-                width: '24px',
-                height: '24px',
-                borderRadius: '50%',
-                background: 'var(--orange)',
-                color: 'var(--on-dark)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: '11px',
-              }}>
-                {user.username.slice(0, 2).toUpperCase()}
-              </div>
-              <span style={{ fontWeight: 700, fontSize: '13px' }}>{user.username}</span>
-              <span style={{
-                background: 'var(--ink)',
-                color: 'var(--on-dark)',
-                fontSize: '10px',
-                fontWeight: 800,
-                padding: '2px 8px',
-                borderRadius: '999px',
-              }}>
-                ${parseFloat(user.wallet_balance || 0).toFixed(2)}
-              </span>
+          <>
+            <div className="os-user">
+              <span className="os-avatar">{user.username.slice(0, 2).toUpperCase()}</span>
+              <strong>{user.username}</strong>
+              <span className="os-saldo">${parseFloat(String(user.wallet_balance ?? 0)).toFixed(2)}</span>
             </div>
-            <button
-              onClick={onLogout}
-              className="btn-pill-light"
-              style={{ padding: '6px 12px', fontSize: '12px' }}
-              title="Cerrar sesión"
-            >
+            <button className="btn-pill-light" onClick={onLogout} title="Cerrar sesión">
               Salir
             </button>
-          </div>
+          </>
         ) : (
-          <button className="btn-pill-3d btn-pill-primary" onClick={onOpenAuth} style={{ padding: '8px 18px', fontSize: '13px' }}>
+          <button className="btn-pill-3d btn-pill-primary" onClick={onOpenAuth}>
             Iniciar Sesión
           </button>
         )}

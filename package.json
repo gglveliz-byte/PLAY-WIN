@@ -27,6 +27,7 @@
     "test:probe": "node --env-file=.env.test scripts/probe-duel-flow.mjs carreras 3001",
     "check:sdk": "node scripts/check-sdk-served.mjs",
     "check:dom": "node scripts/check-game-dom.mjs",
+    "check:hub": "node scripts/check_hub_classes.mjs && node scripts/check_hub_fit.mjs",
     "test:flujo": "node --env-file=.env.test scripts/test-flujo-completo.mjs 3001",
     "test:retoken": "node scripts/test-sdk-retoken.mjs",
     "test:empate-puntos": "node scripts/test-empate-puntuacion.mjs",

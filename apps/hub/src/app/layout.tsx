@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './ui-kit.css';
 
 export const metadata: Metadata = {
   title: 'Play Win — Plataforma eSports Competitiva en Tiempo Real',

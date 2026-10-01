@@ -3,3 +3,4 @@ npm run dev:realtime
 
 npm run dev:hub
 
+npx @deepseek-ai/dsh web

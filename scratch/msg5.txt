@@ -1,0 +1,83 @@
+feat(hub): panel de consola sin scroll, con carril de juegos tipo PS4
+
+El usuario pidió expresamente que el Hub deje de ser una web que crece hacia
+abajo y pase a comportarse como el panel de una consola: todo dentro de la
+ventana, sin scroll, elegante y compacto, y que aguante en móvil.
+
+## El problema real
+
+No era solo estética. La medida del desbordamiento:
+
+  body { min-height: 100vh; padding: 24px }      -> ya desborda por el padding
+  .hero-card { margin-bottom: 32px }             -> empuja el contenido
+  rejilla con minmax(270px, 1fr)                 -> crece en vertical
+  .nav-pill-bar { position: sticky }             -> flota y tapa
+
+Nada estaba anclado a la ventana: todo crecia hacia abajo. Y el 90% de los
+estilos iban EN LÍNEA dentro del TSX (style={{...}}), así que no se podían
+adaptar por breakpoint ni ajustar sin tocar la lógica.
+
+## Armazón nuevo
+
+.os-shell con tres filas y altura EXACTA de ventana (100dvh, overflow hidden):
+barra superior, contenido y carril. La fila del medio usa minmax(0, 1fr) y
+min-height: 0 para que sea ella la que cede espacio y no la ventana.
+
+  · Barra superior en píldora: marca, pestañas y estado del jugador. Ya no es
+    sticky, vive en la rejilla, así que no puede tapar nada.
+  · Marca gigante translúcida de fondo (la «dermexcel-bg» de la referencia).
+  · Carril de juegos al pie: el título elegido se agranda y el resto queda a los
+    lados, como la fila de una consola. Se navega con el ratón y con las flechas
+    del teclado, y la tarjeta activa se desplaza sola a la vista.
+  · Foco del juego: ficha a la izquierda, arte central con resplandor cálido y
+    tarjeta de cristal con los datos reales del pasaporte a la derecha.
+
+## Encaje garantizado por ALTURA, no por fe
+
+El carril y los márgenes se escalan con la altura de la ventana con clamp(), y
+las piezas decorativas se retiran por orden antes que el contenido:
+
+  >= 860px  composicion completa
+  <= 860px  se retira la marca gigante y el arte central (~190px)
+  <= 620px  se retira tambien la tarjeta de cristal
+
+Medido con scripts/check_hub_fit.mjs en cuatro pantallas reales:
+
+  1366x768   queda 513px para el contenido · necesita 175px  OK
+  1440x900   queda 620px                   · necesita 250px  OK
+  1920x1080  queda 789px                   · necesita 250px  OK
+  1600x1200  queda 908px                   · necesita 250px  OK
+
+## Estilos fuera del TSX
+
+Los estilos en línea pasan a hojas con clases: globals.css (armazón y tokens),
+ui-kit.css (botones, tarjetas, modales, iframe y adaptación), os-rail.css y
+os-focus.css. Así se puede adaptar por breakpoint y ajustar sin tocar la lógica.
+
+## Pruebas nuevas
+
+- scripts/check_hub_classes.mjs (check:hub): extrae las clases que usan los
+  componentes y comprueba que existan en el CSS. Un nombre mal escrito no da
+  error, solo deja la pieza sin estilo; esto lo delata.
+- scripts/check_hub_fit.mjs (check:hub): calcula el espacio disponible a varias
+  alturas de ventana y avisa si la composición no cabe.
+- scripts/check_hub_shell.mjs: comprueba que el servidor sirve el armazón nuevo
+  y no la versión anterior. Fue el que descubrió que el :3000 de esta máquina lo
+  ocupa OTRO proyecto (NeuroChat), no el Hub.
+
+## Retirado
+
+GameCard.tsx (140 líneas) quedó huérfano al sustituirse la rejilla por el carril.
+
+## Verificacion
+
+- TypeScript --noEmit: 0 errores
+- Gobernanza 12/12 · todos los ficheros por debajo de 350 lineas
+  (globals.css 345, ui-kit.css 310, os-focus.css 165, os-rail.css 153,
+   page.tsx 205, Navigation 101, GameRail 90, GameFocus 96)
+- check:hub en verde
+
+Nota: no se pudo verificar el render en navegador. `next dev` falla en este
+entorno con `spawn EPERM` (el sandbox no permite procesos hijos con stdio por
+tuberia) y `next build` termina con `EPERM` al limpiar sus temporales porque el
+repositorio vive en OneDrive. La compilacion en si pasa: «Compiled successfully».
