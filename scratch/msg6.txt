@@ -1,0 +1,34 @@
+test(hub): verificacion del armazon sin navegador (render real por SSR)
+
+El armazon del Hub no se podia comprobar de ninguna forma automatica: `next dev`
+falla en este entorno con `spawn EPERM` (el sandbox bloquea los procesos hijos
+con tuberia) y `next build` termina con `spawn EPERM` al generar las paginas, que
+es el mismo motivo. La compilacion en si pasa: «Compiled successfully in 11.6s».
+
+## scripts/check_hub_render.mjs (dentro de check:hub)
+
+Renderiza el armazon CON LOS COMPONENTES REALES (Navigation, GameRail, GameFocus)
+y revisa el HTML resultante. No lanza procesos: transforma el JSX con el
+compilador de TypeScript, que ya esta instalado, y monta el arbol con React en el
+mismo proceso. Asi se comprueba la estructura de verdad en lugar de confiar en
+que el codigo «parece» correcto.
+
+  Estructura: .os-shell, .os-topbar, .os-viewport, .os-watermark, .os-rail, .os-focus
+  Contenido:  4 tarjetas, 1 activa, 4 pestañas, marca, boton de jugar por tarjeta
+  CSS:        el boton de jugar se oculta por defecto y se enseña solo en la activa
+  Limpieza:   ningun estilo de diseño incrustado (0 encontrados)
+
+16 comprobaciones. El HTML generado son 4244 bytes.
+
+## Un fallo de mi propia comprobacion
+
+La primera version daba por hecho que «rail-play» aparecia una sola vez. Aparece
+CUATRO: cada tarjeta lleva el suyo en el marcado y es el CSS quien enseña solo el
+de la activa. Se corrigio la comprobacion (y se añadieron dos que verifican
+justamente esas reglas del CSS) en vez de tocar el componente, que estaba bien.
+
+## Verificacion
+
+- check:hub (clases + encaje + render): en verde
+- TypeScript --noEmit con el tsc del proyecto: 0 errores
+- Gobernanza 12/12
