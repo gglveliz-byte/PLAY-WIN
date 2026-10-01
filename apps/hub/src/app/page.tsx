@@ -76,6 +76,16 @@ export default function HubPage() {
   const fetchSession = async () => {
     try {
       const res = await fetch('/api/auth/me');
+      // Si el servidor devuelve algo que no es JSON (un 502 de un proxy, una
+      // página de error), `res.json()` revienta. Se comprueba antes para que el
+      // panel siga cargando en modo invitado en lugar de romperse entero.
+      const tipo = res.headers.get('content-type') || '';
+      if (!res.ok || !tipo.includes('application/json')) {
+        console.warn('[Session] Respuesta no válida:', res.status, tipo);
+        setUser(null);
+        setPassports([]);
+        return;
+      }
       const data = await res.json();
       if (data.authenticated) {
         setUser(data.user);
@@ -86,6 +96,8 @@ export default function HubPage() {
       }
     } catch (err) {
       console.error('[Session fetch error]', err);
+      setUser(null);
+      setPassports([]);
     }
   };
 

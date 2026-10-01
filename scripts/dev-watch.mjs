@@ -1,8 +1,11 @@
 /**
  * PLAY WIN — VIGILANTE DE DESARROLLO (scripts/dev-watch.mjs)
  * ==============================================================================
- * Levanta los DOS servidores (Hub en :3000 y Duelos en :3001) y los REINICIA
+ * Levanta los DOS servidores (Hub en :3005 y Duelos en :3001) y los REINICIA
  * SOLOS cuando cambia el código, sin que tengas que tocar nada.
+ *
+ * El Hub usa el 3005 porque el 3000 lo ocupa otro proyecto de la máquina. El
+ * puerto está en apps/hub/package.json, no aquí.
  *
  * ¿Por qué existe?
  * Durante el desarrollo se editaban archivos y los servidores seguían con el
@@ -29,7 +32,7 @@ const RAIZ = process.cwd();
 /** Servidores gestionados y las rutas cuyo cambio los obliga a reiniciarse. */
 const SERVIDORES = [
   {
-    nombre: 'HUB   :3000',
+    nombre: 'HUB   :3005',
     comando: 'npm',
     argumentos: ['run', 'dev', '--prefix', 'apps/hub'],
     vigila: ['apps/hub/src', 'apps/hub/next.config.ts', 'apps/hub/.env.local'],

@@ -10,7 +10,10 @@ import nodemailer from 'nodemailer';
 
 const GMAIL_USER = process.env.GMAIL_USER || process.env.SMTP_USER || '';
 const GMAIL_PASS = process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || '';
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'http://localhost:3000';
+// Dirección pública del Hub para los enlaces de los correos. El puerto por
+// defecto es 3005 porque el 3000 lo ocupa otro proyecto de esta máquina; en
+// producción se define con NEXT_PUBLIC_APP_URL.
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'http://localhost:3005';
 const FROM_EMAIL = process.env.SMTP_FROM || `"Play Win eSports" <${GMAIL_USER || 'soporte@playwin.gg'}>`;
 
 // Configurar transporte de nodemailer para Gmail
