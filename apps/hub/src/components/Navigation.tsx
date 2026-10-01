@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { ICONOS } from './Icons';
 
 interface NavigationProps {
   activeTab: string;
@@ -10,12 +11,12 @@ interface NavigationProps {
   onLogout: () => void;
 }
 
-/** Pestañas del panel. El icono es decorativo; el texto manda. */
+/** Pestañas del panel. El icono lo dibuja Icons.tsx, no la fuente del sistema. */
 const TABS = [
-  { id: 'games', label: 'Juegos 1v1', icon: '🎮' },
-  { id: 'leagues', label: 'Micro-Ligas', icon: '🏆' },
-  { id: 'passport', label: 'Pasaporte', icon: '🎫' },
-  { id: 'wallet', label: 'Billetera', icon: '💳' },
+  { id: 'games', label: 'Juegos 1v1' },
+  { id: 'leagues', label: 'Micro-Ligas' },
+  { id: 'passport', label: 'Pasaporte' },
+  { id: 'wallet', label: 'Billetera' },
 ];
 
 /**
@@ -59,19 +60,23 @@ export function Navigation({ activeTab, setActiveTab, user, onOpenAuth, onLogout
       </button>
 
       <div className="os-tabs" role="tablist">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            className={`os-tab ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            <span aria-hidden="true">{tab.icon}</span>
-            {tab.label}
-          </button>
-        ))}
+        {TABS.map((tab) => {
+          const Icono = ICONOS[tab.id];
+          const activo = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activo}
+              className={`os-tab ${activo ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {Icono && <Icono size={17} animado={activo} />}
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="os-right">

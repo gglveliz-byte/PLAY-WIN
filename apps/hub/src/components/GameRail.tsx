@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { IconFlecha } from './UiIcons';
 
 export interface RailGame {
   id: string;
@@ -80,7 +81,7 @@ export function GameRail({ games, selectedId, onSelect, onLaunch }: GameRailProp
               <span className="rail-badge">{game.badge}</span>
               <span className="rail-name">{game.title}</span>
               <span className="rail-detail">{game.subtitle}</span>
-              <span className="rail-play">JUGAR AHORA ➔</span>
+              <span className="rail-play">JUGAR AHORA <IconFlecha size={12} /></span>
             </span>
           </button>
         );

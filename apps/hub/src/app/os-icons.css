@@ -1,0 +1,80 @@
+/* ==============================================================================
+ * ICONOS SVG ANIMADOS
+ * ------------------------------------------------------------------------------
+ * Cada icono hereda el color del texto (`currentColor`) y sólo se mueve cuando la
+ * pestaña está seleccionada. El movimiento es corto y lento: el panel debe
+ * sentirse vivo, no inquieto.
+ * ============================================================================== */
+
+.os-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* --- Mando: el pulso del mango y el parpadeo de los botones --- */
+.os-icon.animado .pulso {
+  animation: osPulso 1.6s ease-in-out infinite;
+}
+
+.os-icon.animado .parpadeo {
+  animation: osParpadeo 1.4s ease-in-out infinite;
+}
+
+.os-icon.animado .parpadeo.lento {
+  animation-delay: 0.35s;
+}
+
+/* --- Copa: el brillo sube y baja --- */
+.os-icon.animado .brillo {
+  animation: osBrillo 2.2s ease-in-out infinite;
+}
+
+/* --- Pasaporte: el renglón se recorre como si se leyera --- */
+.os-icon.animado .barrido {
+  animation: osBarrido 2.6s ease-in-out infinite;
+}
+
+/* --- Billetera: la moneda entra y sale --- */
+.os-icon.animado .moneda {
+  animation: osMoneda 1.8s ease-in-out infinite;
+}
+
+@keyframes osPulso {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50% { transform: translateY(-1.1px); opacity: 0.75; }
+}
+
+@keyframes osParpadeo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+@keyframes osBrillo {
+  0%, 100% { transform: translateY(0); opacity: 0.35; }
+  50% { transform: translateY(3px); opacity: 0.9; }
+}
+
+@keyframes osBarrido {
+  0%, 100% { transform: translateX(0); opacity: 0.4; }
+  50% { transform: translateX(3px); opacity: 0.85; }
+}
+
+@keyframes osMoneda {
+  0%, 100% { transform: translateX(0); opacity: 0.7; }
+  50% { transform: translateX(-1.4px); opacity: 1; }
+}
+
+/* Accesibilidad: si el sistema pide menos movimiento, se queda quieto. */
+@media (prefers-reduced-motion: reduce) {
+  .os-icon.animado .pulso,
+  .os-icon.animado .parpadeo,
+  .os-icon.animado .brillo,
+  .os-icon.animado .barrido,
+  .os-icon.animado .moneda {
+    animation: none;
+  }
+}
+
+/* --- Panel de detalle del juego: clasificación, reglas y controles ---
+ * Esto era el contenido de un modal. Ahora vive dentro del foco del juego, en el
+ * hueco que quedaba vacío a la derecha. */

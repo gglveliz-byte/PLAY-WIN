@@ -11,6 +11,8 @@ import { WalletView } from '@/components/WalletView';
 import { PassportView } from '@/components/PassportView';
 import '@/app/os-rail.css';
 import '@/app/os-focus.css';
+import '@/app/os-icons.css';
+import '@/app/os-detail.css';
 
 const GAMES: RailGame[] = [
   {
@@ -59,6 +61,8 @@ export default function HubPage() {
   const [activeGameId, setActiveGameId] = useState<string | null>(null);
   const [selectedGameId, setSelectedGameId] = useState(GAMES[0].id);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [lobbyData, setLobbyData] = useState<any>(null);
+  const [cargandoLobby, setCargandoLobby] = useState(true);
 
   useEffect(() => {
     fetchSession();
@@ -67,6 +71,37 @@ export default function HubPage() {
       if (savedGame) setActiveGameId(savedGame);
     } catch (_) {}
   }, []);
+
+  /**
+   * Carga la sala del juego elegido: clasificación de la división, reglas y
+   * controles. Antes esto lo pedía el modal al abrirse; ahora se carga solo al
+   * cambiar de juego, porque el detalle vive dentro del panel.
+   */
+  useEffect(() => {
+    let vigente = true;
+    setCargandoLobby(true);
+    fetch(`/api/games/lobby?gameId=${encodeURIComponent(selectedGameId)}`)
+      .then((res) => {
+        const tipo = res.headers.get('content-type') || '';
+        if (!res.ok || !tipo.includes('application/json')) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        // Si el jugador ya cambió de juego, esta respuesta llega tarde: se ignora
+        // para que el panel no muestre la división de otro título.
+        if (vigente) setLobbyData(data);
+      })
+      .catch((err) => {
+        console.warn('[Lobby] No se pudo cargar la división:', err.message);
+        if (vigente) setLobbyData(null);
+      })
+      .finally(() => {
+        if (vigente) setCargandoLobby(false);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [selectedGameId, refreshKey]);
 
   const handleMatchComplete = () => {
     fetchSession();
@@ -112,6 +147,10 @@ export default function HubPage() {
   const totalSeasonPoints = passports.reduce((sum, p) => sum + (p.season_points || 0), 0);
   const totalWins = passports.reduce((sum, p) => sum + (p.wins || 0), 0);
 
+  /**
+   * Abre la partida. Ya NO pasa por el modal de la sala: el detalle se ve en el
+   * panel, así que este botón lleva directo al duelo.
+   */
   const handleLaunchGame = (gameId: string) => {
     if (!user) {
       setIsAuthOpen(true);
@@ -151,14 +190,13 @@ export default function HubPage() {
           {WATERMARKS[activeTab] ?? 'ARENA'}
         </span>
 
-        {/* Juegos: el foco del título elegido ocupa el centro. */}
+        {/* Juegos: ficha del título + detalle de la división, todo en pantalla. */}
         {activeTab === 'games' && (
           <GameFocus
             game={juegoSeleccionado}
             user={user}
-            passport={getPassportForGame(selectedGameId)}
-            totalSeasonPoints={totalSeasonPoints}
-            totalWins={totalWins}
+            lobbyData={lobbyData}
+            cargando={cargandoLobby}
             onLaunch={handleLaunchGame}
             onOpenAuth={() => setIsAuthOpen(true)}
           />

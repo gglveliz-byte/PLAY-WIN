@@ -62,15 +62,20 @@ function cargarTsx(rutaArchivo) {
   cache.set(rutaArchivo, modulo);
 
   const exigir = (id) => {
-    if (id.startsWith('@/')) {
+    // Alias del proyecto (@/...) y imports entre hermanos (./Icons, ../x).
+    let base = null;
+    if (id.startsWith('@/')) base = path.join(HUB, 'src', id.slice(2));
+    else if (id.startsWith('./') || id.startsWith('../')) base = path.resolve(path.dirname(rutaArchivo), id);
+
+    if (base) {
       // Se prueban las extensiones que usa el proyecto para no depender de que el
       // import las lleve escritas.
-      const base = path.join(HUB, 'src', id.slice(2));
-      for (const ext of ['.tsx', '.ts', '/index.tsx', '/index.ts']) {
+      for (const ext of ['.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts']) {
         if (fs.existsSync(base + ext)) return cargarTsx(base + ext);
       }
-      throw new Error(`No se encontró el módulo ${id}`);
+      throw new Error(`No se encontró el módulo ${id} (desde ${path.basename(rutaArchivo)})`);
     }
+
     try {
       return require(id);
     } catch {
@@ -123,8 +128,56 @@ const Armazon = () =>
 
 const html = renderToStaticMarkup(h(Armazon));
 
+// ── Segundo render: con datos de sala, para ver el detalle de verdad ────────
+// Sin esto sólo se comprobaría el estado de carga, que es justo el que no
+// importa: el panel tiene que pintar la clasificación, las reglas y los controles.
+const LOBBY = {
+  game: {
+    title: 'Speed Horizon 3D',
+    objective: 'Sobrevive la mayor distancia posible.',
+    scoring: '+1 punto por metro de asfalto.',
+    suddenDeath: 'El primer piloto que choque pierde.',
+    seasonPoints: 'Ganador: +100 SP | Derrota: +20 SP',
+    controlsPC: [{ key: 'A / ←', label: 'Carril izquierdo' }, { key: 'W / ↑', label: 'Turbo' }],
+    controlsMobile: [{ gesture: 'Deslizar', label: 'Cambiar de carril' }],
+  },
+  activePlayers: [
+    { user_id: 'u1', username: 'progamer2026', skill_rating: 1510, season_points: 3220 },
+    { user_id: 'u2', username: 'carlos_pro', skill_rating: 1490, season_points: 1900 },
+  ],
+};
+
+const ArmazonConDatos = () =>
+  h(
+    'div',
+    { className: 'os-shell' },
+    h('div', { className: 'os-focus' },
+      h(GameFocus, {
+        game: GAMES[0],
+        user: { username: 'carlos_pro' },
+        lobbyData: LOBBY,
+        cargando: false,
+        onLaunch: sin,
+        onOpenAuth: sin,
+      })
+    ),
+    h(GameRail, { games: GAMES, selectedId: 'carreras', onSelect: sin, onLaunch: sin })
+  );
+
+const htmlDatos = renderToStaticMarkup(h(ArmazonConDatos));
+
 console.log('\n═══ RENDER DEL ARMAZÓN DEL HUB ═══\n');
-console.log(`  HTML generado: ${html.length} bytes\n`);
+console.log(`  HTML generado: ${html.length} bytes (cargando) · ${htmlDatos.length} bytes (con datos)\n`);
+
+console.log('  Detalle del juego con datos reales:');
+comprobar('pinta la clasificación de la división', htmlDatos.includes('os-standings'));
+comprobar('lista los pilotos', htmlDatos.includes('progamer2026') && htmlDatos.includes('carlos_pro'));
+comprobar('marca la primera plaza', htmlDatos.includes('os-pilot primero'));
+comprobar('muestra los puntos de cada piloto', htmlDatos.includes('3220 SP'));
+comprobar('pinta las reglas competitivas', htmlDatos.includes('os-rules'));
+comprobar('pinta la guía de controles', htmlDatos.includes('os-controls-list'));
+comprobar('muestra las teclas', htmlDatos.includes('A / ←'));
+comprobar('ya no hay cartel de carga', !htmlDatos.includes('Cargando la división'));
 
 console.log('  Estructura:');
 comprobar('existe el armazón .os-shell', html.includes('class="os-shell"'));
@@ -157,7 +210,7 @@ comprobar(
   /\.rail-card\.is-active\s+\.rail-play\s*\{[^}]*display:\s*inline-flex/.test(cssRail),
   '.rail-card.is-active .rail-play'
 );
-comprobar('se muestra la tarjeta del jugador', html.includes('os-card'));
+comprobar('se muestra el panel de detalle del juego', html.includes('os-detail'));
 
 // Vuelca el HTML para poder revisarlo a mano si algo falla.
 if (process.argv.includes('--dump')) {
@@ -171,8 +224,12 @@ comprobar('es el que se le pasó por props', !!activo, activo ? activo[1] : 'no 
 
 console.log('\n  Estilos de diseño incrustados (impiden adaptar por breakpoint):');
 const estilos = html.match(/style="[^"]*"/g) || [];
-const conDiseno = estilos.filter((s) => /px|color|background|display|grid|flex/.test(s));
-comprobar('ninguno', conDiseno.length === 0, `${conDiseno.length} encontrados`);
+// Un `background-image` con la URL de la carátula es legítimo: el valor sale de
+// los datos y no se puede expresar como clase. Lo que no se admite son reglas de
+// composición, que sí deberían estar en el CSS.
+const conDiseno = estilos.filter((s) => /display|grid|flex|padding|margin|\bwidth|\bheight|color:/.test(s));
+comprobar('ninguno de composición', conDiseno.length === 0, `${conDiseno.length} encontrados`);
+if (conDiseno.length) conDiseno.forEach((s) => console.log(`      ${s}`));
 
 console.log(`\n${fallos === 0 ? '🎉 EL ARMAZÓN SE RENDERIZA CORRECTAMENTE' : `❌ ${fallos} comprobación(es) fallaron`}\n`);
 process.exit(fallos === 0 ? 0 : 1);

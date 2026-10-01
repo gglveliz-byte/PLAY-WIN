@@ -1,0 +1,284 @@
+/* ==============================================================================
+ * PANEL DE DETALLE DEL JUEGO — clasificación, reglas y controles
+ * ------------------------------------------------------------------------------
+ * Este contenido era un modal a pantalla completa: había que pulsar "jugar",
+ * esperar a que se abriera y cerrarlo para volver, dejando media pantalla vacía
+ * mientras tanto. Ahora vive dentro del foco del juego, en el hueco que quedaba
+ * sin usar a la derecha, y se actualiza solo al cambiar de título en el carril.
+ *
+ * Se separó de os-icons.css para respetar el límite de tamaño por archivo.
+ * ============================================================================== */
+.os-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(8px, 1.2vw, 14px);
+  min-height: 0;
+  height: 100%;
+}
+
+.os-detail-col {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(7px, 1vh, 12px);
+  min-height: 0;
+}
+
+/* --- Tarjetas internas --- */
+.os-block {
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(9px, 1.2vh, 14px) clamp(11px, 1.3vw, 16px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 22px rgba(12, 12, 14, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* El bloque que crece es el de la clasificación. */
+.os-block.crece {
+  flex: 1;
+}
+
+.os-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.os-block-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* Punto verde con latido: indica que hay gente en la división. */
+.os-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 60%, transparent);
+  animation: osLatido 2s ease-out infinite;
+}
+
+@keyframes osLatido {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.os-block-meta {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--mute);
+}
+
+/* --- Lista de pilotos --- */
+.os-standings {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.os-standings::-webkit-scrollbar {
+  width: 6px;
+}
+
+.os-standings::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--mute) 40%, transparent);
+  border-radius: 999px;
+}
+
+.os-pilot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--hero-bg-1) 72%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+/* La primera plaza se distingue: es la que cobra premio. */
+.os-pilot.primero {
+  border-color: color-mix(in srgb, var(--orange) 45%, transparent);
+  background: color-mix(in srgb, var(--orange) 8%, var(--hero-bg-1));
+}
+
+.os-pilot-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.os-pilot-pos {
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--mute);
+  width: 18px;
+  flex-shrink: 0;
+}
+
+.os-pilot.primero .os-pilot-pos {
+  color: var(--orange);
+}
+
+.os-pilot-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--pill-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+
+.os-pilot-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.os-pilot-rating {
+  font-size: 9.5px;
+  color: var(--mute);
+}
+
+.os-pilot-sp {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* --- Reglas --- */
+.os-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.os-rules strong {
+  color: var(--ink);
+}
+
+.os-rules .destaque strong {
+  color: var(--orange);
+}
+
+.os-rules .nota {
+  font-size: 10.5px;
+  color: var(--mute);
+}
+
+/* --- Controles --- */
+.os-controls-tabs {
+  display: flex;
+  gap: 3px;
+  background: var(--pill-light);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.os-controls-tab {
+  border: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  background: transparent;
+  color: var(--mute);
+  transition: all 0.2s;
+}
+
+.os-controls-tab.active {
+  background: var(--pill-dark);
+  color: var(--on-dark);
+}
+
+.os-controls-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.os-control-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+}
+
+.os-key {
+  font-family: var(--font-hud);
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 2px 7px;
+  color: var(--ink);
+  min-width: 74px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.os-key.tactil {
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+  border-color: color-mix(in srgb, var(--orange) 30%, transparent);
+  color: var(--orange);
+}
+
+.os-control-label {
+  color: var(--ink-soft);
+}
+
+.os-detail-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+/* En pantallas estrechas el detalle pasa a una sola columna. */
+@media (max-width: 1080px) {
+  .os-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

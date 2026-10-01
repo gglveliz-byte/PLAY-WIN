@@ -2,13 +2,15 @@
 
 import React from 'react';
 import type { RailGame } from './GameRail';
+import { GameDetailPanel } from './GameDetailPanel';
+import { IconDuelo } from './Icons';
 
 interface GameFocusProps {
   game: RailGame;
   user: { username: string } | null;
-  passport: { season_points?: number; wins?: number; losses?: number; rank_tier?: string } | undefined;
-  totalSeasonPoints: number;
-  totalWins: number;
+  /** Datos de la sala del juego elegido (clasificación, reglas, controles). */
+  lobbyData: any;
+  cargando: boolean;
   onLaunch: (gameId: string) => void;
   onOpenAuth: () => void;
 }
@@ -16,32 +18,23 @@ interface GameFocusProps {
 /**
  * Foco del juego seleccionado: la pieza central del panel.
  *
- * A la izquierda, la ficha del título con sus acciones. A la derecha, la tarjeta
- * de cristal con el resumen del jugador. Los datos salen del pasaporte real del
- * juego elegido, no de cifras inventadas.
+ * Ocupa TODO el ancho disponible y se reparte en dos columnas: a la izquierda la
+ * ficha del título con sus acciones, a la derecha el detalle de la división. Antes
+ * el detalle vivía en un modal aparte y esta zona quedaba medio vacía; ahora el
+ * contenido se aprovecha desde el primer momento.
+ *
+ * La carátula del juego se usa como fondo difuminado en lugar de como pieza
+ * suelta: aporta ambiente sin robar espacio al contenido.
  */
-export function GameFocus({
-  game,
-  user,
-  passport,
-  totalSeasonPoints,
-  totalWins,
-  onLaunch,
-  onOpenAuth,
-}: GameFocusProps) {
-  const puntos = passport?.season_points ?? totalSeasonPoints;
-  const victorias = passport?.wins ?? totalWins;
-  const derrotas = passport?.losses ?? 0;
-  const total = victorias + derrotas;
-  const ratio = total > 0 ? Math.round((victorias / total) * 100) : 0;
-
+export function GameFocus({ game, user, lobbyData, cargando, onLaunch, onOpenAuth }: GameFocusProps) {
   return (
     <div className="os-focus">
-      {/* Pieza central flotante, como el producto de la referencia. */}
-      <div className="os-hero-glow" aria-hidden="true" />
-      <div className="os-hero-art" aria-hidden="true">
-        <img src={game.image} alt="" />
-      </div>
+      {/* Carátula de fondo: sólo ambiente, nunca información. */}
+      <div
+        className="os-focus-bg"
+        style={{ backgroundImage: `url(${game.image})` }}
+        aria-hidden="true"
+      />
 
       <div className="os-focus-left">
         <span className="os-kicker">
@@ -54,7 +47,8 @@ export function GameFocus({
 
         <div className="os-actions">
           <button className="btn-pill-3d btn-pill-primary" onClick={() => onLaunch(game.id)}>
-            DUELO RÁPIDO 1v1 ➔
+            <IconDuelo size={15} animado />
+            DUELO RÁPIDO 1v1
           </button>
           {!user && (
             <button className="btn-pill-3d btn-pill-dark" onClick={onOpenAuth}>
@@ -62,34 +56,25 @@ export function GameFocus({
             </button>
           )}
         </div>
-      </div>
 
-      <div className="os-card">
-        <span className="os-card-label">
-          {user ? `PILOTO: ${user.username.toUpperCase()}` : 'ESTADO: MODO COMPETITIVO'}
-        </span>
-        <div className="os-card-value">
-          +{puntos} <em>SP</em>
-        </div>
-
-        <div className="os-stats">
-          <div className="os-stat">
-            <span>Victorias oficiales</span>
-            <strong>{victorias}</strong>
-          </div>
-          <div className="os-stat">
-            <span>Tasa de victoria</span>
-            <strong>{total > 0 ? `${ratio}%` : '—'}</strong>
-          </div>
-          <div className="os-stat">
-            <span>División</span>
-            <strong>{passport?.rank_tier || 'Por clasificar'}</strong>
-          </div>
-          <div className="os-stat">
+        <div className="os-focus-strip">
+          <div className="os-strip-item">
             <span>Premio semanal</span>
             <strong className="premio">$25.00 USD</strong>
           </div>
+          <div className="os-strip-item">
+            <span>Formato</span>
+            <strong>Micro-liga de 10</strong>
+          </div>
+          <div className="os-strip-item">
+            <span>Árbitro</span>
+            <strong>Servidor autoritativo</strong>
+          </div>
         </div>
+      </div>
+
+      <div className="os-focus-right">
+        <GameDetailPanel lobbyData={lobbyData} cargando={cargando} gameId={game.id} />
       </div>
     </div>
   );

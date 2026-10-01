@@ -1,0 +1,73 @@
+feat(hub): el detalle del juego se muestra en el panel, iconos SVG y espacio aprovechado
+
+Cuatro cosas que el usuario señaló, las cuatro correctas.
+
+## 1. El detalle ya no es un modal: vive en la pantalla
+
+Era el punto principal. Antes habia que pulsar «jugar», esperar a que se abriera
+un modal con la clasificacion, las reglas y los controles, y cerrarlo para volver.
+Encima dejaba media pantalla vacia mientras tanto.
+
+Ahora ese contenido ocupa el hueco que estaba desaprovechado, a la derecha del
+foco del juego, y se actualiza solo al cambiar de titulo en el carril:
+
+  GameDetailPanel.tsx (nuevo)  ->  clasificacion, reglas y controles
+  GameFocus.tsx                ->  dos columnas: ficha | detalle
+
+Consecuencias:
+- `GameLauncherModal` ya solo abre la arena. Su pantalla intermedia de lobby
+  desaparece: un clic, un duelo.
+- `GameLobbyView.tsx` (242L) queda sin uso y se retira.
+- El boton «Ver Reglas / Controles» de la arena ahora devuelve al panel, donde
+  las reglas estan siempre a la vista.
+- page.tsx carga la sala del juego elegido por su cuenta, con una guarda para
+  descartar respuestas que lleguen tarde tras cambiar de titulo.
+
+## 2. La caratula pasa a fondo, no a pieza suelta
+
+Antes la portada del juego ocupaba el centro como una pieza flotante y empujaba
+el contenido. Ahora entra como fondo difuminado, desvanecido hacia la izquierda
+para no romper el contraste del texto. Da ambiente sin restar espacio.
+
+## 3. Fuera los emojis del sistema
+
+Los emojis (🎮 🏆 🎫 💳 ➔ ✕ 🥇 🛡) los dibuja la fuente de cada equipo: cambian de
+forma, de grosor y de color entre Windows, Mac y Android, no heredan los tokens de
+la marca y no se pueden animar.
+
+Dos modulos nuevos, SVG en linea con `currentColor`:
+
+  Icons.tsx    -> mando, copa, pasaporte, billetera y espada, CON animacion propia
+                  (el mango late, el brillo de la copa sube, el renglon del
+                  pasaporte se recorre, la moneda entra y sale). La animacion se
+                  activa solo en la pestaña seleccionada y se desactiva si el
+                  sistema pide menos movimiento.
+  UiIcons.tsx  -> cerrar, flechas, recargar, trofeo, perfil, reloj, escudo, rayo
+                  y moneda, para acciones y adornos.
+
+Sin dependencias nuevas: el proyecto no trae libreria de iconos y añadir una por
+una decena de simbolos no se justifica.
+
+Los emojis que QUEDAN son deliberados: los avatares que elige el jugador
+(AuthModal) y los indices de jugador. No son decoracion de la interfaz.
+
+## 4. Archivos
+
+  os-detail.css (284L)  -> el panel de detalle, separado de os-icons.css
+  os-icons.css  (80L)   -> solo los iconos y su animacion
+  os-focus.css          -> dos columnas, fondo con la caratula, franja de datos
+
+## Verificacion
+
+- TypeScript --noEmit: 0 errores
+- check:hub: 24 comprobaciones en verde, incluidas 8 nuevas que renderizan el
+  detalle CON DATOS y confirman que pinta la clasificacion, marca la primera
+  plaza, lista los puntos, las reglas y las teclas
+- Gobernanza 12/12 · ningun archivo por encima de 350 lineas
+
+## Dos fallos de mis propias comprobaciones
+
+- check_hub_render no resolvia los imports relativos (./Icons), solo el alias @/.
+- Daba por malo el `background-image` en linea de la caratula. Es legitimo: la URL
+  sale de los datos y no puede ser una clase. Ahora solo se rechazan las reglas de
+  composicion (display, grid, flex, tamaños, color).

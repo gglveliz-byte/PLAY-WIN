@@ -1,5 +1,7 @@
 'use client';
 
+import { IconTrofeo } from './UiIcons';
+
 import React, { useState, useEffect } from 'react';
 // ⚠️ Importa SIEMPRE desde '@playwin/database/constants' en componentes de
 // CLIENTE. El punto de entrada principal arrastra el paquete `pg`, que requiere
@@ -99,8 +101,12 @@ export function LeagueStandings({ currentUserId, onLaunchGame, refreshKey }: Lea
             <span style={{ fontSize: '11px', fontWeight: 900, color: 'var(--orange)', letterSpacing: '1px', textTransform: 'uppercase' }}>
               BOLSA DE PREMIOS GARANTIZADA: ${LEAGUE_PRIZE_POOL.toFixed(2)} USD
             </span>
-            <div style={{ color: 'var(--on-dark)', fontSize: '15px', fontWeight: 800 }}>
-              🥇 1º Puesto: ${PRIZE_SPLIT[1].toFixed(2)} USD • 🥈 2º Puesto: ${PRIZE_SPLIT[2].toFixed(2)} USD • 🥉 3º Puesto: ${PRIZE_SPLIT[3].toFixed(2)} USD
+            <div style={{ color: 'var(--on-dark)', fontSize: '15px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <IconTrofeo size={15} /> 1º Puesto: ${PRIZE_SPLIT[1].toFixed(2)} USD
+              <span style={{ opacity: 0.5 }}>•</span>
+              <IconTrofeo size={15} /> 2º Puesto: ${PRIZE_SPLIT[2].toFixed(2)} USD
+              <span style={{ opacity: 0.5 }}>•</span>
+              <IconTrofeo size={15} /> 3º Puesto: ${PRIZE_SPLIT[3].toFixed(2)} USD
             </div>
           </div>
           <div style={{

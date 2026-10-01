@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { GameLobbyView } from './GameLobbyView';
+import { IconPasaporte } from './Icons';
+import { IconCerrar } from './UiIcons';
 
 interface GameLauncherModalProps {
   gameId: string | null;
@@ -24,6 +25,17 @@ const GAME_TITLES: Record<string, string> = {
   'sky': 'Sky Runner 3D',
 };
 
+/**
+ * Arena de juego en iframe.
+ *
+ * Antes este componente tenía DOS pantallas: un lobby intermedio (con la
+ * clasificación, las reglas y los controles) y la arena. Pulsar "jugar" abría el
+ * lobby, había que volver a pulsar "buscar rival" y hasta entonces empezaba el
+ * duelo.
+ *
+ * Ese lobby ya no existe: su contenido se muestra directamente en el panel, así
+ * que este componente se limita a abrir la arena. Un clic, un duelo.
+ */
 export function GameLauncherModal({
   gameId,
   onClose,
@@ -31,9 +43,6 @@ export function GameLauncherModal({
   onRequireAuth,
 }: GameLauncherModalProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [viewMode, setViewMode] = useState<'LOBBY' | 'ARENA'>('LOBBY');
-  const [lobbyData, setLobbyData] = useState<any>(null);
-  const [loadingLobby, setLoadingLobby] = useState(true);
   const [ticketData, setTicketData] = useState<any>(null);
 
   const ticketRef = useRef<any>(null);
@@ -42,32 +51,11 @@ export function GameLauncherModal({
   onRequireAuthRef.current = onRequireAuth;
   onCloseRef.current = onClose;
 
-  // Cargar información de la sala, jugadores reales y reglas al seleccionar el juego
+  // Ticket efímero de partida: es lo que identifica al jugador ante el servidor
+  // de duelos. Si no hay sesión, la propia API lo dice y se pide el login.
   useEffect(() => {
-    if (!gameId) {
-      setViewMode('LOBBY');
-      return;
-    }
+    if (!gameId) return;
 
-    try {
-      const activeArena = sessionStorage.getItem('playwin_active_arena');
-      setViewMode(activeArena === gameId ? 'ARENA' : 'LOBBY');
-    } catch (_) {
-      setViewMode('LOBBY');
-    }
-
-    setLoadingLobby(true);
-    fetch(`/api/games/lobby?gameId=${gameId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          setLobbyData(data);
-        }
-      })
-      .catch((err) => console.error('[Lobby fetch error]', err))
-      .finally(() => setLoadingLobby(false));
-
-    // Pre-generar ticket efímero de partida
     fetch('/api/games/ticket', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -86,6 +74,12 @@ export function GameLauncherModal({
         }
       })
       .catch((err) => console.error('[Ticket error]', err));
+
+    // Se recuerda la arena activa para poder restaurarla si se recarga la página
+    // en mitad de un duelo.
+    try {
+      sessionStorage.setItem('playwin_active_arena', gameId);
+    } catch (_) {}
   }, [gameId]);
 
   const sendInitToIframe = useCallback((ticketInfo: any) => {
@@ -154,28 +148,6 @@ export function GameLauncherModal({
 
   if (!gameId) return null;
 
-  // 1. Mostrar primero el menú y lobby interactivo con pilotos reales y reglas
-  if (viewMode === 'LOBBY') {
-    return (
-      <GameLobbyView
-        gameId={gameId}
-        lobbyData={lobbyData}
-        loading={loadingLobby}
-        onStartMatch={() => {
-          if (!ticketRef.current || !ticketRef.current.success) {
-            if (onRequireAuthRef.current) onRequireAuthRef.current();
-            if (onCloseRef.current) onCloseRef.current();
-            return;
-          }
-          try { sessionStorage.setItem('playwin_active_arena', gameId); } catch (_) {}
-          setViewMode('ARENA');
-        }}
-        onClose={onClose}
-      />
-    );
-  }
-
-  // 2. Solo tras pulsar "BUSCAR RIVAL 1v1", abrir la arena de juego
   const gameUrl = GAME_URLS[gameId] || GAME_URLS['carreras'];
   const gameTitle = GAME_TITLES[gameId] || 'Duelo 1v1';
 
@@ -200,12 +172,16 @@ export function GameLauncherModal({
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
+          {/* Ya no abre un lobby: las reglas y los controles están siempre en el
+              panel, así que este botón devuelve allí. */}
           <button
-            onClick={() => setViewMode('LOBBY')}
+            type="button"
+            onClick={onClose}
             className="btn-pill-light"
             style={{ padding: '6px 14px', fontSize: '12px', fontWeight: 700 }}
           >
-            📋 Ver Reglas / Controles
+            <IconPasaporte size={14} />
+            Ver reglas en el panel
           </button>
           <button
             onClick={() => {
@@ -216,7 +192,7 @@ export function GameLauncherModal({
             className="btn-pill-light"
             style={{ padding: '6px 16px', fontSize: '12px', fontWeight: 700 }}
           >
-            ✕ Cerrar Partida
+            <IconCerrar size={13} /> Cerrar Partida
           </button>
         </div>
       </div>

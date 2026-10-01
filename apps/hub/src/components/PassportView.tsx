@@ -1,5 +1,7 @@
 'use client';
 
+import { IconPerfil, IconEscudo } from './UiIcons';
+
 import React, { useState, useEffect } from 'react';
 import { MatchItem, PassportViewProps, GAME_NAMES, formatTimeAgo } from './passport-types';
 
@@ -58,7 +60,7 @@ export function PassportView({ user, passports, onOpenAuth, onLaunchGame }: Pass
               fontWeight: 900,
               boxShadow: '0 8px 20px rgba(210, 105, 26, 0.35)',
             }}>
-              {user ? user.username.slice(0, 2).toUpperCase() : '👤'}
+              {user ? user.username.slice(0, 2).toUpperCase() : <IconPerfil size={22} />}
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -310,7 +312,7 @@ export function PassportView({ user, passports, onOpenAuth, onLaunchGame }: Pass
                         borderRadius: '999px',
                       }}
                     >
-                      🛡️ Verificada
+                      <IconEscudo size={13} /> Verificada
                     </div>
                   </div>
                 </div>
