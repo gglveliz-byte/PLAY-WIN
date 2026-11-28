@@ -2,9 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { Navigation } from '@/components/Navigation';
-import { AuthModal } from '@/components/AuthModal';
 import { GameRail, type RailGame } from '@/components/GameRail';
 import { GameFocus } from '@/components/GameFocus';
+import { MobileTopBar } from '@/components/MobileTopBar';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
+import { MobileGameView } from '@/components/MobileGameView';
+import { AuthModal } from '@/components/AuthModal';
 import { LeagueStandings } from '@/components/LeagueStandings';
 import { GameLauncherModal } from '@/components/GameLauncherModal';
 import { WalletView } from '@/components/WalletView';
@@ -14,6 +17,8 @@ import '@/app/os-focus.css';
 import '@/app/os-icons.css';
 import '@/app/os-detail.css';
 import '@/app/os-views.css';
+import '@/app/os-passport.css';
+import '@/app/os-wallet.css';
 import '@/app/os-compat.css';
 
 const GAMES: RailGame[] = [
@@ -66,13 +71,77 @@ export default function HubPage() {
   const [lobbyData, setLobbyData] = useState<any>(null);
   const [cargandoLobby, setCargandoLobby] = useState(true);
 
+  // Sincroniza el estado inicial desde la URL y el caché de sesión local al montar
   useEffect(() => {
+    try {
+      const cachedUser = localStorage.getItem('playwin_user_cache');
+      if (cachedUser) {
+        setUser(JSON.parse(cachedUser));
+      }
+      const cachedPassports = localStorage.getItem('playwin_passports_cache');
+      if (cachedPassports) {
+        setPassports(JSON.parse(cachedPassports));
+      }
+    } catch (_) {}
+
     fetchSession();
     try {
       const savedGame = sessionStorage.getItem('playwin_active_game_id');
       if (savedGame) setActiveGameId(savedGame);
     } catch (_) {}
+
+    const leerRutaUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab');
+      if (tabParam && ['games', 'leagues', 'passport', 'wallet'].includes(tabParam)) {
+        setActiveTab(tabParam);
+      }
+      const gameParam = params.get('game');
+      if (gameParam && GAMES.some((g) => g.id === gameParam)) {
+        setSelectedGameId(gameParam);
+      }
+      const arenaParam = params.get('arena');
+      if (arenaParam && GAMES.some((g) => g.id === arenaParam)) {
+        setActiveGameId(arenaParam);
+      }
+    };
+
+    leerRutaUrl();
+    window.addEventListener('popstate', leerRutaUrl);
+    return () => window.removeEventListener('popstate', leerRutaUrl);
   }, []);
+
+  // Cambia la pestaña y actualiza la URL en la barra de navegación del navegador
+  const handleTabChange = (nuevaTab: string) => {
+    setActiveTab(nuevaTab);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (nuevaTab === 'games') {
+        params.delete('tab');
+      } else {
+        params.set('tab', nuevaTab);
+      }
+      const nuevoQuery = params.toString();
+      const nuevaUrl = nuevoQuery ? `${window.location.pathname}?${nuevoQuery}` : window.location.pathname;
+      window.history.pushState({ tab: nuevaTab }, '', nuevaUrl);
+    } catch (_) {}
+  };
+
+  // Cambia el juego seleccionado y refleja el parámetro en la URL
+  const handleSelectGame = (nuevoGameId: string) => {
+    setSelectedGameId(nuevoGameId);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (nuevoGameId === GAMES[0].id) {
+        params.delete('game');
+      } else {
+        params.set('game', nuevoGameId);
+      }
+      const nuevoQuery = params.toString();
+      const nuevaUrl = nuevoQuery ? `${window.location.pathname}?${nuevoQuery}` : window.location.pathname;
+      window.history.pushState({ game: nuevoGameId }, '', nuevaUrl);
+    } catch (_) {}
+  };
 
   /**
    * Carga la sala del juego elegido: clasificación de la división, reglas y
@@ -119,22 +188,26 @@ export default function HubPage() {
       const tipo = res.headers.get('content-type') || '';
       if (!res.ok || !tipo.includes('application/json')) {
         console.warn('[Session] Respuesta no válida:', res.status, tipo);
-        setUser(null);
-        setPassports([]);
         return;
       }
       const data = await res.json();
       if (data.authenticated) {
         setUser(data.user);
         setPassports(data.passports || []);
+        try {
+          localStorage.setItem('playwin_user_cache', JSON.stringify(data.user));
+          localStorage.setItem('playwin_passports_cache', JSON.stringify(data.passports || []));
+        } catch (_) {}
       } else {
         setUser(null);
         setPassports([]);
+        try {
+          localStorage.removeItem('playwin_user_cache');
+          localStorage.removeItem('playwin_passports_cache');
+        } catch (_) {}
       }
     } catch (err) {
       console.error('[Session fetch error]', err);
-      setUser(null);
-      setPassports([]);
     }
   };
 
@@ -142,6 +215,12 @@ export default function HubPage() {
     await fetch('/api/auth/me', { method: 'POST' });
     setUser(null);
     setPassports([]);
+    try {
+      localStorage.removeItem('playwin_user_cache');
+      localStorage.removeItem('playwin_passports_cache');
+      sessionStorage.removeItem('playwin_active_game_id');
+      sessionStorage.removeItem('playwin_active_arena');
+    } catch (_) {}
   };
 
   const getPassportForGame = (gameId: string) => passports.find((p) => p.game_id === gameId);
@@ -161,6 +240,9 @@ export default function HubPage() {
     setActiveGameId(gameId);
     try {
       sessionStorage.setItem('playwin_active_game_id', gameId);
+      const params = new URLSearchParams(window.location.search);
+      params.set('arena', gameId);
+      window.history.pushState({ arena: gameId }, '', `${window.location.pathname}?${params.toString()}`);
     } catch (_) {}
   };
 
@@ -170,94 +252,160 @@ export default function HubPage() {
     try {
       sessionStorage.removeItem('playwin_active_game_id');
       sessionStorage.removeItem('playwin_active_arena');
+      const params = new URLSearchParams(window.location.search);
+      params.delete('arena');
+      const nuevoQuery = params.toString();
+      const nuevaUrl = nuevoQuery ? `${window.location.pathname}?${nuevoQuery}` : window.location.pathname;
+      window.history.pushState({}, '', nuevaUrl);
     } catch (_) {}
   };
 
   const juegoSeleccionado = GAMES.find((g) => g.id === selectedGameId) ?? GAMES[0];
 
   return (
-    <div className="os-shell">
-      <div className="os-frame" aria-hidden="true" />
+    <>
+      {/* ══════════════════════════════════════════════════════════════════════
+          VISTA DESKTOP (PC): Consola eSports completa de pantalla ancha (hidden md:grid)
+          ══════════════════════════════════════════════════════════════════════ */}
+      <div className={`hidden md:grid os-shell ${activeTab === 'games' ? 'has-rail' : 'no-rail'}`}>
+        <div className="os-frame" aria-hidden="true" />
 
-      <Navigation
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        user={user}
-        onOpenAuth={() => setIsAuthOpen(true)}
-        onLogout={handleLogout}
-      />
+        <Navigation
+          activeTab={activeTab}
+          setActiveTab={handleTabChange}
+          user={user}
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onLogout={handleLogout}
+        />
 
-      <div className="os-viewport">
-        <span className="os-watermark" aria-hidden="true">
-          {WATERMARKS[activeTab] ?? 'ARENA'}
-        </span>
+        <div className="os-viewport">
+          <span className="os-watermark" aria-hidden="true">
+            {WATERMARKS[activeTab] ?? 'ARENA'}
+          </span>
 
-        {/* Juegos: ficha del título + detalle de la división, todo en pantalla. */}
+          {activeTab === 'games' && (
+            <GameFocus
+              game={juegoSeleccionado}
+              user={user}
+              lobbyData={lobbyData}
+              cargando={cargandoLobby}
+              onLaunch={handleLaunchGame}
+              onOpenAuth={() => setIsAuthOpen(true)}
+            />
+          )}
+
+          {activeTab !== 'games' && (
+            <div className="os-panel">
+              {activeTab === 'leagues' && (
+                <LeagueStandings
+                  currentUserId={user?.id}
+                  onLaunchGame={(gId) => handleLaunchGame(gId)}
+                  refreshKey={refreshKey}
+                  selectedGameId={selectedGameId}
+                  onSelectGame={handleSelectGame}
+                />
+              )}
+
+              {activeTab === 'passport' && (
+                <div className="llena">
+                  <PassportView
+                    user={user}
+                    passports={passports}
+                    onOpenAuth={() => setIsAuthOpen(true)}
+                    onLaunchGame={(gId) => handleLaunchGame(gId)}
+                    selectedGameId={selectedGameId}
+                    onSelectGame={handleSelectGame}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'wallet' && (
+                <div className="llena">
+                  <WalletView user={user} onOpenAuth={() => setIsAuthOpen(true)} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         {activeTab === 'games' && (
-          <GameFocus
-            game={juegoSeleccionado}
-            user={user}
-            lobbyData={lobbyData}
-            cargando={cargandoLobby}
+          <GameRail
+            games={GAMES}
+            selectedId={selectedGameId}
+            onSelect={handleSelectGame}
             onLaunch={handleLaunchGame}
-            onOpenAuth={() => setIsAuthOpen(true)}
           />
-        )}
-
-        {/* Las demás vistas van dentro del panel desplazable del armazón. */}
-        {activeTab !== 'games' && (
-          <div className="os-panel">
-            {activeTab === 'leagues' && (
-              <LeagueStandings
-                currentUserId={user?.id}
-                onLaunchGame={(gId) => handleLaunchGame(gId)}
-                refreshKey={refreshKey}
-              />
-            )}
-
-            {activeTab === 'passport' && (
-              <PassportView
-                user={user}
-                passports={passports}
-                onOpenAuth={() => setIsAuthOpen(true)}
-                onLaunchGame={(gId) => handleLaunchGame(gId)}
-              />
-            )}
-
-            {/* La billetera es la única vista que se estira a todo el alto: tiene
-                una tabla que aprovecha cualquier espacio extra. */}
-            {activeTab === 'wallet' && (
-              <div className="llena">
-                <WalletView user={user} onOpenAuth={() => setIsAuthOpen(true)} />
-              </div>
-            )}
-          </div>
         )}
       </div>
 
-      {/* El carril sólo tiene sentido en la pestaña de juegos. */}
-      {activeTab === 'games' ? (
-        <GameRail
-          games={GAMES}
-          selectedId={selectedGameId}
-          onSelect={setSelectedGameId}
-          onLaunch={handleLaunchGame}
+      {/* ══════════════════════════════════════════════════════════════════════
+          VISTA MÓVIL (Celular): Experiencia táctil tipo App (block md:hidden)
+          ══════════════════════════════════════════════════════════════════════ */}
+      <div className="block md:hidden w-full min-h-screen bg-[#f7f3ec] flex flex-col pb-24 relative">
+        <MobileTopBar
+          user={user}
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onLogout={handleLogout}
+          onLogoClick={() => handleTabChange('games')}
         />
-      ) : (
-        <div className="os-rail" aria-hidden="true" />
-      )}
 
+        <main className="flex-1 px-3.5 pt-3 pb-6 space-y-3.5">
+          {activeTab === 'games' && (
+            <MobileGameView
+              games={GAMES}
+              selectedGame={juegoSeleccionado}
+              onSelectGame={handleSelectGame}
+              user={user}
+              lobbyData={lobbyData}
+              cargandoLobby={cargandoLobby}
+              onLaunchGame={handleLaunchGame}
+              onOpenAuth={() => setIsAuthOpen(true)}
+            />
+          )}
+
+          {activeTab === 'leagues' && (
+            <LeagueStandings
+              currentUserId={user?.id}
+              onLaunchGame={(gId) => handleLaunchGame(gId)}
+              refreshKey={refreshKey}
+              selectedGameId={selectedGameId}
+              onSelectGame={handleSelectGame}
+            />
+          )}
+
+          {activeTab === 'passport' && (
+            <PassportView
+              user={user}
+              passports={passports}
+              onOpenAuth={() => setIsAuthOpen(true)}
+              onLaunchGame={(gId) => handleLaunchGame(gId)}
+              selectedGameId={selectedGameId}
+              onSelectGame={handleSelectGame}
+            />
+          )}
+
+          {activeTab === 'wallet' && (
+            <WalletView user={user} onOpenAuth={() => setIsAuthOpen(true)} />
+          )}
+        </main>
+
+        <MobileBottomNav
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+        />
+      </div>
+
+      {/* Modales Compartidos */}
       <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} onSuccess={() => fetchSession()} />
 
       <GameLauncherModal
         gameId={activeGameId}
         onClose={cerrarPartida}
-        onMatchComplete={() => {
-          handleMatchComplete();
-          cerrarPartida();
-        }}
+        onMatchComplete={handleMatchComplete}
         onRequireAuth={() => setIsAuthOpen(true)}
       />
-    </div>
+    </>
   );
 }
+
+

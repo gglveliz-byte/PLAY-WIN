@@ -158,31 +158,32 @@ Esto evita que alguien abandone una liga porque va perdiendo y busque otra más 
 
 El grupo solamente se vuelve a formar cuando termina la temporada.
 
-7. Puntos de temporada
+7. Puntos de temporada (Season Points)
 
-Cada jugador acumula puntos durante la semana.
+Cada jugador acumula puntos durante la semana bajo el modelo **Dynamic Pacing Engine**:
 
-Por ejemplo:
+Puntuación por partida (máx. 90 segundos de juego):
+- Victoria: +10 puntos
+- Doble sobrevivencia (90s): +10 puntos a ambos
+- Derrota con esfuerzo: +2 puntos (requiere superar el umbral de ≥20 segundos continuos, inputs activos y puntuación real in-game; máx. 5 al día)
+- Muerte instantánea / Suicidio (<20s): 0 puntos (anti-AFK feeding)
+- 6ª derrota diaria en adelante: 0 puntos
 
-Victoria       +100
-Derrota         +20
-MVP             +25
-Objetivo        +10
+Topes estipulados:
+- Tope Diario: 100 Season Points (máximo 10 victorias al día)
+- Tope Semanal: 700 Season Points (100 pts/día × 7 días)
 
-Los valores reales dependerán del juego.
-
-El ranking de la liga podría verse así:
+El ranking de la liga de 10 al final de la semana podría verse así:
 
 Posición	Jugador	Puntos
-🥇	Luis	1,420
-🥈	Carlos	1,350
-🥉	Pedro	1,190
-4	Juan	1,020
-5	Miguel	980
+🥇	Luis	700 (alcanzado primero en tiempo)
+🥈	Carlos	700 (alcanzado después)
+🥉	Pedro	680
+4	Juan	650
+5	Miguel	610
 
 Al terminar la semana:
-
-TOP 1 gana el premio principal.
+TOP 1..3 ganan los premios de la bolsa de su liga. Si hay empate a 700 puntos, gana quien los alcanzó primero en el tiempo (`created_at`).
 
 8. Pero los puntos de temporada NO son el rango
 
@@ -362,34 +363,21 @@ eventos especiales.
 
 Pero intentaría que la publicidad no destruya la experiencia.
 
-C. Suscripción Premium
+C. Suscripción Premium (PRO / VIP)
 
 Podríamos tener:
 
 FREE
-competir
-ranking
-ligas
-premios disponibles
-estadísticas básicas.
-PREMIUM
+- Acceso a competir en ligas y ganar premios reales.
+- Mismo tope diario de 100 Season Points y semanal de 700.
+- Descansos dinámicos entre partidas a lo largo de las 24 horas (se comprimen si pierde para no perder viabilidad).
+- Cero Pay-to-Win: igualdad de condiciones deportivas frente al PRO.
 
-Por ejemplo:
-
-$4.99/mes
-
-Incluye:
-
-estadísticas avanzadas
-historial completo
-análisis de rendimiento
-perfil avanzado
-insignias
-personalización
-estadísticas comparativas
-herramientas adicionales.
-
-No debería convertir el dinero en una ventaja competitiva directa.
+PREMIUM (PRO / VIP)
+- Por ejemplo: $4.99/mes
+- Sin pausas obligatorias entre partidas (puede completar sus 100 puntos diarios en ~20 minutos netos si gana de corrido).
+- Estadísticas avanzadas, historial completo e insignias.
+- **Cero Pay-to-Win y Ley del Reloj:** El tope diario es exactamente el mismo (100 puntos / día). Si un suscriptor PRO entra tarde al final del día (ej. faltando 10 minutos y necesitando 70 puntos), **el tiempo físico no le alcanzará** y quemará el día al igual que un jugador Free. No se pueden comprar puntos con dinero.
 
 D. Eventos especiales
 

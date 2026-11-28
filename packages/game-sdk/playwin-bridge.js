@@ -49,6 +49,57 @@
     return { id: rId, username: 'Piloto_' + rId.slice(-4), avatar: '🎮', rank: 'ORO', skillRating: 1820 };
   })();
 
+  function renderLobbyData(lobbyData) {
+    if (!lobbyData) return;
+    const q = (sel) => document.querySelector(sel);
+    if (lobbyData.totalActiveInDivision !== undefined) {
+      const onlineEl = q('#pw-online-num');
+      if (onlineEl) onlineEl.textContent = lobbyData.totalActiveInDivision;
+    }
+    if (Array.isArray(lobbyData.activePlayers)) {
+      const topList = q('#pw-menu-top-list');
+      if (topList) {
+        if (lobbyData.activePlayers.length === 0) {
+          topList.innerHTML = '<div class="pw-list-empty">Sin competidores registrados aún</div>';
+        } else {
+          topList.innerHTML = lobbyData.activePlayers.slice(0, 6).map((item, idx) => {
+            const posClass = idx === 0 ? 'pw-pos-1' : idx === 1 ? 'pw-pos-2' : idx === 2 ? 'pw-pos-3' : '';
+            return '<div class="pw-list-item">' +
+              '<div class="pw-item-left">' +
+                '<span class="pw-rank-pos ' + posClass + '">#' + (idx + 1) + '</span>' +
+                '<span>' + (item.avatar_url || '🎮') + '</span>' +
+                '<span class="pw-item-name">' + (item.username || 'Piloto') + '</span>' +
+              '</div>' +
+              '<span class="pw-item-score">' + (item.season_points || 0) + ' pts</span>' +
+            '</div>';
+          }).join('');
+        }
+      }
+    }
+    if (Array.isArray(lobbyData.matchHistory)) {
+      const historyList = q('#pw-menu-history-list');
+      if (historyList) {
+        if (lobbyData.matchHistory.length === 0) {
+          historyList.innerHTML = '<div class="pw-list-empty">Aún no has jugado partidas oficiales</div>';
+        } else {
+          historyList.innerHTML = lobbyData.matchHistory.slice(0, 6).map((m) => {
+            const isWin = m.isWinner;
+            const badgeClass = isWin ? 'pw-history-badge-win' : 'pw-history-badge-loss';
+            const badgeText = isWin ? 'VICTORIA' : 'DERROTA';
+            const oppName = m.opponent?.username || 'Rival';
+            return '<div class="pw-list-item">' +
+              '<div class="pw-item-left">' +
+                '<span class="' + badgeClass + '">' + badgeText + '</span>' +
+                '<span class="pw-item-name">vs ' + oppName + '</span>' +
+              '</div>' +
+              '<span class="pw-item-score">' + (isWin ? '+100' : '+20') + ' pts</span>' +
+            '</div>';
+          }).join('');
+        }
+      }
+    }
+  }
+
   function applyPlayerSession(p) {
     if (!p) return;
     currentPlayer = {
@@ -61,9 +112,16 @@
     };
     try { localStorage.setItem('playwin_player_session', JSON.stringify(currentPlayer)); } catch (_) {}
     const q = (sel) => document.querySelector(sel);
+    // Actualizar datos del jugador en pantalla de radar
     if (q('#pw-screen-mm .pw-avatar-bubble')) q('#pw-screen-mm .pw-avatar-bubble').textContent = currentPlayer.avatar;
     if (q('#pw-screen-mm .pw-pname')) q('#pw-screen-mm .pw-pname').textContent = currentPlayer.username;
     if (q('#pw-screen-mm .pw-prank')) q('#pw-screen-mm .pw-prank').textContent = `RATING ${currentPlayer.skillRating}`;
+    // Actualizar datos del jugador en sala de juego previa
+    if (q('#pw-screen-menu .pw-menu-avatar-bubble')) q('#pw-screen-menu .pw-menu-avatar-bubble').textContent = currentPlayer.avatar;
+    if (q('#pw-screen-menu .pw-menu-player-name')) q('#pw-screen-menu .pw-menu-player-name').textContent = currentPlayer.username;
+    if (q('#pw-screen-menu .pw-prank')) q('#pw-screen-menu .pw-prank').textContent = currentPlayer.rank || 'ORO';
+    if (q('#pw-screen-menu .pw-menu-rating')) q('#pw-screen-menu .pw-menu-rating').textContent = `RATING ${currentPlayer.skillRating || 1820}`;
+    if (p.lobbyData) renderLobbyData(p.lobbyData);
   }
 
   window.addEventListener('message', (event) => {
@@ -97,7 +155,7 @@
         if (yaConectadoConEseToken) {
           console.log('[PlayWin SDK] El token recibido ya está activo: no se reconecta.');
         } else {
-          retryConnection();
+          showScreen('pw-screen-menu');
         }
       } else {
         showScreen('pw-screen-auth');
@@ -172,7 +230,12 @@
     bindClick('pw-btn-auth-back', closeArena);
     bindClick('pw-btn-offline-back', closeArena);
     bindClick('pw-btn-lobby', () => isInIframe ? window.parent.postMessage({ type: 'PLAYWIN_CLOSE_ARENA' }, '*') : location.reload());
-    bindClick('pw-btn-cancel-mm', closeArena);
+    bindClick('pw-btn-menu-back', closeArena);
+    bindClick('pw-btn-start-match', () => window.PlayWin.startMatchmaking());
+    bindClick('pw-btn-cancel-mm', () => {
+      stopWaitingNotice();
+      showScreen('pw-screen-menu');
+    });
     bindClick('pw-btn-retry', retryConnection);
     bindClick('pw-btn-surrender', () => window.PlayWin.notifyCrash());
     bindClick('pw-btn-rematch', () => window.PlayWin.startMatchmaking());
@@ -478,7 +541,7 @@
             if (!currentPlayer || !currentPlayer.token) {
               showScreen('pw-screen-auth');
             } else {
-              connectWebSocket();
+              showScreen('pw-screen-menu');
             }
           }
         }, 500);
@@ -486,7 +549,7 @@
         if (!currentPlayer || !currentPlayer.token) {
           showScreen('pw-screen-auth');
         } else {
-          connectWebSocket();
+          showScreen('pw-screen-menu');
         }
       }
     },

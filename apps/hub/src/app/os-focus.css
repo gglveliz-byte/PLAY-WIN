@@ -71,38 +71,38 @@
 }
 
 .os-focus-title {
-  font-size: clamp(24px, 3vw, 44px);
+  font-size: clamp(20px, 2.3vw, 34px);
   font-weight: 900;
-  line-height: 1.02;
-  letter-spacing: -0.035em;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
 .os-focus-sub {
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--ink-soft);
-  max-width: 46ch;
+  max-width: 44ch;
 }
 
 .os-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .os-actions .btn-pill-3d {
-  gap: 9px;
+  gap: 8px;
 }
 
 /* --- Franja de datos rápidos, al pie de la columna izquierda --- */
 .os-focus-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: clamp(8px, 1.4vw, 20px);
-  margin-top: clamp(4px, 1vh, 12px);
-  padding-top: clamp(6px, 1vh, 12px);
+  gap: clamp(8px, 1.2vw, 16px);
+  margin-top: clamp(3px, 0.8vh, 8px);
+  padding-top: clamp(4px, 0.8vh, 8px);
   border-top: 1px solid var(--line);
 }
 

@@ -735,13 +735,69 @@ código**, con una lista explícita de orquestadores (nada de exclusiones amplia
 
 > 📌 **Nota del hito B.1:** `server.on('error')` y `--env-file` (parte del BUG-016) **ya se aplicaron** durante el bloque 1º, porque el cargador de entorno era necesario para eliminar el fallback de `JWT_SECRET`.
 
+### ✅ Hito B.2: Pacing Engine, Topes Diarios (100 SP) y Pasarela Whop · `VERIFICADO`
+
+* **Pacing Engine en PostgreSQL:** Migración `migrate-pacing-engine.mjs` en Neon con `daily_points`, `daily_losses_count`, `daily_reset_at` y `cooldown_until`. Topes de 100 SP/día, máx 5 derrotas bonificadas (+2 pts) y pausas Free (60m win / 15m loss). Inviabilidad universal (Ley del Reloj).
+* **Control en Emisión de Tickets:** `/api/games/ticket` evalúa `evaluatePacingStatus` y rechaza con 429/403 si está en enfriamiento o inviable.
+* **Pasarela Whop con Marca Blanca:** Suscripción PRO a $10.84 USD/mes (`POST /api/payments/whop/checkout`), webhook Svix HMAC SHA-256 (`POST /api/webhooks/whop`), activación de `has_premium` y botón PRO en `WalletView.tsx`.
+* **Suite de Pruebas:** `test/pacing_and_whop_test.mjs` aprobada al 100%. Gobernanza en 12/12.
+
+---
+
+### ✅ Hito B.3: Auditoría Integral y Skill de Catálogo Maestra (`playwin-codebase-catalog`) · `VERIFICADO`
+
+* **Investigación Exhaustiva:** Revisión al 100% de los 116 archivos de `apps/hub`, `apps/realtime-server`, `packages/database`, `packages/game-sdk`, `games` y scripts.
+* **Skill Especializada Creada (`.agents/skills/playwin-codebase-catalog/`):**
+  - [`SKILL.md`](.agents/skills/playwin-codebase-catalog/SKILL.md) y 8 referencias modulares (`01` a `08`) documentando frontend, rutas API, servidor WS, PostgreSQL, SDK bridge, juegos, scripts y matriz de imports.
+* **Gobernanza de Tamaño y Verificación:** Todos los archivos de la skill < 90 líneas. Creado `scripts/verify-catalog-sync.mjs` y comando `npm run check:catalog` (116/116 archivos indexados, 0 huérfanos). [AGENTS.md](AGENTS.md) actualizado.
+
+---
+
+### ✅ Hito B.4: Unificación de HUD y Limpieza de Juegos 1v1 · `VERIFICADO`
+
+* **Unificación de HUD en Videojuegos:** Erradicación de HUDs superiores duplicados en Carreras (`#racing-hud`) y Fuerza Espacial (`#game_hud`). Marcadores y puntuación en vivo centralizados exclusivamente en `#pw-live-hud` con layout rígido de 1 línea (32px móvil / 38px escritorio).
+* **Telemetría Nativa Reubicada:**
+  - `Carreras`: Velocímetro en píldora inferior izquierda (`#speedometer-widget`); botón de NITRO reubicado sobre controles en móvil (`bottom: 84px; right: 14px;`). Calibración de tiempo base a 60 segundos de duelo.
+  - `Fuerza Espacial`: Escudos (3 pips) y Sector consolidados en píldora inferior izquierda (`#space_status_bar`); botón de bomba cuántica accesible sobre controles táctiles.
+  - `Bati Vuelo`: Vinculación de `playwin-bridge.css` añadida en HTML; purga de >400 líneas de CSS huérfano (reducido a 84L) y blindaje contra `TypeError` en `hudScore`, `screenTitle` y `screenGameOver`.
+* **Gobernanza y Modularización Frontend:**
+  - Modales de rango y filtros extraídos de `PassportView.tsx` a `PassportModals.tsx`, reduciendo `PassportView.tsx` de 835 a 641 líneas (< 800L).
+* **Verificaciones Automatizadas Exitosas:**
+  - `npm run check:dom`: 0 ausencias sin justificar en los 4 juegos (`space`, `carreras`, `flapy-flapy`, `sky`).
+  - `npm run test:governance`: 12/12 pruebas aprobadas al 100%.
+  - `npm run check:catalog`: 117/117 archivos clave indexados y sincronizados.
+* **Persistencia /learn:** Reglas de HUD único, resolución WS en LAN, `allowedDevOrigins` y modales satélite formalizadas en skills, reglas y `AGENTS.md`.
+
+---
+
+### ✅ Hito B.5: Reforma de Pacing Dinámico (1,000 SP), Ráfaga Libre x10 y Optimización Speed Horizon 3D · `VERIFICADO`
+
+* **Reforma Integral de Pacing Dinámico (Ecosistema Centralizado):**
+  - **Escala de Puntuación x10:** Victoria (+100 SP), Empate (+100 SP), Consuelo por esfuerzo (+20 SP, máx 5 al día = 100 SP).
+  - **Tope Diario & Semanal:** 1,000 SP/día y 7,000 SP/semana unificados en `constants.js` y propagados automáticamente a todos los juegos sin código inflado.
+  - **Ráfaga Libre Continua:** Garantía de **10 partidas continuas gratis sin enfriamiento** (`FREE_BURST_MATCHES: 10`). Adiós a los bloqueos de 60 minutos en la primera partida.
+  - **Enfriamiento Dinámico & Compresión UTC:** A partir de la partida 11, enfriamiento base (15 min victoria / 5 min derrota) con compresión adaptativa si restan menos de 60 minutos para las 23:59:59 UTC (`calculateDynamicCooldown`), garantizando viabilidad de la jornada para todos.
+  - **Migración PostgreSQL Neon:** Columna `daily_matches_count INT DEFAULT 0` agregada a `game_passports` con reseteo automático a las 00:00:00 UTC.
+* **Perfeccionamiento Visual & Fluidez en Speed Horizon 3D (`carreras`):**
+  - **Perspectiva 16:9 PC:** Calibración de FOV vertical (`fovBase = c.height * 0.72`) eliminando la distorsión del horizonte en pantallas anchas.
+  - **Elevación y Escala de Autos:** Margen inferior adaptativo (`carBottomMargin = Math.max(56, Math.min(c.height * 0.14, 125))`) y ancho del auto (`carW = Math.min(c.height * 0.32, 260)`), corrigiendo el auto aplastado a 32px del fondo. Aplicado en sincronía tanto al auto del jugador como al rival fantasma (Ghost).
+  - **Fluidez en Pantallas Gamers:** Timing adaptativo en `Update()` a 12ms para erradicar micro-stuttering en pantallas de 60Hz, 120Hz y 144Hz.
+  - **Hint Nativo de Nitro:** Indicador visual discreto `.pc-nitro-hint` (`ESPACIO · NITRO`) integrado en `#speedometer-widget` exclusivo para PC (oculto en móvil táctil).
+* **Verificaciones Automatizadas Exitosas:**
+  - `npm run test:pacing`: 14/14 tests aprobados al 100%.
+  - `npm run test:governance`: 12/12 pruebas de arquitectura y límites de tamaño (<350L).
+  - `npm run check:catalog`: 117/117 archivos sincronizados en el catálogo.
+  - `npm run check:dom`: 0 ausencias sin justificar.
+  - `npm run audit:all`: 100% componentes integrados y operativos.
+  - `npm run test:db` & `npm run test:duel`: Persistencia en Neon y duelos en tiempo real certificados (+100 SP / +20 SP).
+
 ---
 
 ## 📌 Decisiones Técnicas Activas (no re-litigar)
 
 | Decisión | Valor |
 | :--- | :--- |
-| Puntuación universal fase 1 | +100 victoria · +20 derrota · 0 abandono |
+| Puntuación y topes (Dynamic Pacing) | +100 victoria · +100 sobrevivencia 90s · +20 derrota con esfuerzo (≥20s + input, máx 5/día = 100 SP) · 0 suicidio (<20s) o AFK · Tope 1,000/día (7,000/sem) · Ráfaga libre de 10 partidas al día sin cooldown · Enfriamiento dinámico adaptativo a partir del duelo 11 · Inviabilidad universal reloj 23:59:59 UTC |
 | Bolsa por liga | $25.00 → 1º $15 · 2º $7 · 3º $3 |
 | Ajuste de MMR al cierre | +60 / +35 / +20 / 0 / −25 / −50 |
 | Espera antes de Ghost Bot | 3.5 segundos |

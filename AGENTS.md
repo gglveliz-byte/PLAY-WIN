@@ -14,9 +14,11 @@ Este documento define las reglas operativas, arquitectura de software y estánda
    Nunca se confía en el puntaje directo que envía el navegador del cliente. Cada partida requiere un `matchToken` firmado por el backend antes de iniciar; el cliente reporta telemetría (duración, eventos de input, estado por frame) que el servidor valida antes de acreditar Season Points o dinero.
 4. **Arquitectura Limpia y Tipado Estricto:**  
    - Frontend: Next.js (TypeScript) + Vanilla CSS / CSS Modules de autor con diseño Cyber-eSports.
+   - HUD 1v1 Unificado: El SDK gobierna el HUD superior en 1 sola línea; los juegos reubican telemetría nativa en esquinas inferiores y eliminan pantallas single-player legacy.
    - Backend: Node.js / Fastify con WebSockets nativos (`ws` / `Colyseus`).
    - Persistencia: PostgreSQL (modelos relacionales y ledger financiero) + Redis (sorted sets para ligas de 10 y locks de temporada).
    - Cero uso de `any` en TypeScript.
+
 
 ---
 
@@ -27,6 +29,7 @@ Para asegurar la especialización y evitar dependencias cruzadas desordenadas, e
 ```
 .agents/
 └── skills/
+    ├── playwin-codebase-catalog/  # Catálogo maestro, mapa de navegación y matriz de imports
     ├── playwin-surgical-pipeline/ # Micro-hitos atómicos, pruebas, cero huecos y bitácora PROGRESS.md
     ├── playwin-code-governance/   # Límite < 350 líneas, cero lógica en front, cero estilos inventados
     ├── playwin-game-bridge/       # Protocolo del SDK y adaptador universal de juegos
@@ -128,7 +131,7 @@ Play Win/
 
 ## 🛡️ 7. Gobernanza de Código y Prevención de Errores de IA
 
-Todo agente o asistente que genere o modifique código en este repositorio debe acatar estas 5 reglas obligatorias:
+Todo agente o asistente que genere o modifique código en este repositorio debe acatar estas 7 reglas obligatorias:
 
 1. **Límite Estricto de Tamaño (< 350 Líneas Estándar, Techo Máximo de 800 Líneas):**  
    Ningún módulo estándar puede superar las **350 líneas**. Componentes extendidos y orquestadores centrales (como SDK, routers o engines) tienen un techo máximo e infranqueable de **800 líneas**. Los motores de juego legacy (`public/games/`) quedan estrictamente congelados contra el engorde (cero código inflado; solo micro-edits quirúrgicos).
@@ -140,6 +143,11 @@ Todo agente o asistente que genere o modifique código en este repositorio debe 
    Antes de escribir una función utilitaria o cliente HTTP, se debe buscar en `packages/` o `lib/` para reutilizarlo.
 5. **Cero Elipsis:**  
    Prohibido entregar código con `// TODO:`, `// resto del código igual`, o métodos vacíos.
+6. **Mantenimiento Obligatorio del Catálogo (Cero Archivos Huérfanos):**  
+   Todo archivo nuevo o modificado en `apps/` o `packages/` debe ser indexado en `.agents/skills/playwin-codebase-catalog/references/` y validado ejecutando `npm run check:catalog`.
+7. **Descomposición Satélite de Modales y Compatibilidad Móvil/LAN:**  
+   Al aproximarse a 700 líneas, extraer modales secundarios a un archivo `<Componente>Modals.tsx` para no superar 800 líneas. Garantizar que WebSockets (`window.location.hostname`) y Next.js (`allowedDevOrigins`) admitan pruebas en dispositivos móviles en red local (LAN).
+
 
 ---
 
@@ -149,6 +157,7 @@ Antes de realizar cualquier acción técnica, el agente debe activar y seguir la
 
 | Tarea a Realizar | Skill Obligatoria | Directiva Clave |
 | :--- | :--- | :--- |
+| **Explorar, ubicar archivos, componentes o imports existentes** | `playwin-codebase-catalog` | Consultar antes de codificar para evitar alucinaciones y código isla. |
 | **Diseñar o maquetar componentes, vistas o páginas del Hub** | `playwin-ui-experience` | Seguir tokens Warm Editorial Tangerine, grano mate, pills 3D y responsive. |
 | **Modificar o conectar un videojuego (Iframe, menús, HUDs)** | `playwin-game-bridge` | Quitar pausas locales, implementar el ciclo de 4 pantallas y bus `postMessage`. |
 | **Programar WebSockets, salas 1v1 o sincronización de rivales** | `playwin-realtime-duels` | Generar semilla PRNG idéntica, ticks a 20Hz, ghosts transparentes y servidor como árbitro. |

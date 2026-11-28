@@ -134,6 +134,14 @@
   color: var(--on-dark);
 }
 
+@media (max-width: 640px) {
+  .game-iframe-bar {
+    padding: 8px 12px;
+    gap: 8px;
+    min-height: 44px;
+  }
+}
+
 .game-iframe-element {
   flex: 1;
   width: 100%;

@@ -44,6 +44,7 @@ export function GameLauncherModal({
 }: GameLauncherModalProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [ticketData, setTicketData] = useState<any>(null);
+  const [pacingBlocked, setPacingBlocked] = useState<any>(null);
 
   const ticketRef = useRef<any>(null);
   const onRequireAuthRef = useRef(onRequireAuth);
@@ -51,29 +52,48 @@ export function GameLauncherModal({
   onRequireAuthRef.current = onRequireAuth;
   onCloseRef.current = onClose;
 
-  // Ticket efímero de partida: es lo que identifica al jugador ante el servidor
-  // de duelos. Si no hay sesión, la propia API lo dice y se pide el login.
+  // Ticket efímero de partida y datos de la sala (Top, Activos, Historial)
   useEffect(() => {
     if (!gameId) return;
 
-    fetch('/api/games/ticket', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ gameId }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
+    Promise.all([
+      fetch('/api/games/ticket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gameId }),
+      }).then((res) => res.json()),
+      fetch(`/api/games/lobby?gameId=${gameId}`).then((res) => res.json()).catch(() => null),
+      fetch('/api/matches/history').then((res) => res.json()).catch(() => null),
+    ])
+      .then(([data, lobbyRes, historyRes]) => {
         if (data.success) {
-          ticketRef.current = data;
-          setTicketData(data);
+          const gameMatches = (historyRes?.matches || []).filter((m: any) => m.gameId === gameId);
+          const fullData = {
+            ...data,
+            lobbyData: {
+              activePlayers: lobbyRes?.activePlayers || [],
+              totalActiveInDivision: lobbyRes?.totalActiveInDivision || 0,
+              matchHistory: gameMatches,
+            },
+          };
+          ticketRef.current = fullData;
+          setTicketData(fullData);
+          setPacingBlocked(null);
         } else if (data.requireLogin) {
           ticketRef.current = null;
           setTicketData(null);
           if (onRequireAuthRef.current) onRequireAuthRef.current();
           if (onCloseRef.current) onCloseRef.current();
+        } else if (data.reason) {
+          setPacingBlocked({
+            reason: data.reason,
+            error: data.error,
+            cooldownSeconds: data.cooldownSeconds,
+            minutesLeft: data.minutesLeft,
+          });
         }
       })
-      .catch((err) => console.error('[Ticket error]', err));
+      .catch((err) => console.error('[Ticket & Lobby error]', err));
 
     // Se recuerda la arena activa para poder restaurarla si se recarga la página
     // en mitad de un duelo.
@@ -97,11 +117,14 @@ export function GameLauncherModal({
           playerId: player.id || player.playerId,
           username: player.username,
           avatar: player.avatar || player.avatar_url || '🎮',
-          // Sin valores inventados: si el Hub no conoce la división o el MMR
-          // reales del jugador, se envían vacíos y el SDK muestra '—'.
           rank: player.rank || null,
-          skillRating: player.skillRating ?? null,
-          wsUrl: process.env.NEXT_PUBLIC_REALTIME_WS_URL || 'ws://localhost:3001/ws',
+          wsUrl: (() => {
+            if (typeof window !== 'undefined' && window.location.hostname && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+              const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+              return `${proto}//${window.location.hostname}:3001/ws`;
+            }
+            return process.env.NEXT_PUBLIC_REALTIME_WS_URL || 'ws://localhost:3001/ws';
+          })(),
         },
       },
       '*'
@@ -154,34 +177,39 @@ export function GameLauncherModal({
   return (
     <div className="game-iframe-wrapper">
       <div className="game-iframe-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span className="brand-dot"></span>
-          <span style={{ fontWeight: 800, fontSize: '15px' }}>{gameTitle} — Modo Competitivo 1v1</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+          <span className="brand-dot" style={{ flexShrink: 0 }}></span>
+          <span style={{ fontWeight: 800, fontSize: '14px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {gameTitle}
+            <span className="hidden sm:inline font-normal opacity-80"> — Modo Competitivo 1v1</span>
+          </span>
           <span
+            className="hidden md:inline-flex"
             style={{
-              fontSize: '11px',
+              fontSize: '10px',
               fontWeight: 800,
               background: 'rgba(210, 105, 26, 0.2)',
               color: 'var(--orange)',
               padding: '2px 8px',
               borderRadius: '999px',
+              flexShrink: 0,
             }}
           >
             ARENA EN VIVO
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          {/* Ya no abre un lobby: las reglas y los controles están siempre en el
-              panel, así que este botón devuelve allí. */}
+        <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+          {/* En móvil muestra etiqueta corta; en escritorio el texto completo */}
           <button
             type="button"
             onClick={onClose}
             className="btn-pill-light"
-            style={{ padding: '6px 14px', fontSize: '12px', fontWeight: 700 }}
+            style={{ padding: '6px 12px', fontSize: '11px', fontWeight: 700 }}
           >
-            <IconPasaporte size={14} />
-            Ver reglas en el panel
+            <IconPasaporte size={13} />
+            <span className="hidden sm:inline">Ver reglas en el panel</span>
+            <span className="sm:hidden">Reglas</span>
           </button>
           <button
             onClick={() => {
@@ -190,24 +218,65 @@ export function GameLauncherModal({
               onClose();
             }}
             className="btn-pill-light"
-            style={{ padding: '6px 16px', fontSize: '12px', fontWeight: 700 }}
+            style={{ padding: '6px 14px', fontSize: '11px', fontWeight: 700 }}
           >
-            <IconCerrar size={13} /> Cerrar Partida
+            <IconCerrar size={12} />
+            <span className="hidden sm:inline">Cerrar Partida</span>
+            <span className="sm:hidden">Cerrar</span>
           </button>
         </div>
       </div>
 
-      <iframe
-        ref={iframeRef}
-        src={gameUrl}
-        className="game-iframe-element"
-        sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-        title={gameTitle}
-        onLoad={() => {
-          const t = ticketRef.current || ticketData;
-          if (t) sendInitToIframe(t);
-        }}
-      />
+      {pacingBlocked ? (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flex: 1,
+          padding: '40px 24px',
+          textAlign: 'center',
+          background: 'var(--card)',
+          borderRadius: '20px',
+          margin: '16px',
+        }}>
+          <div style={{ fontSize: '42px', marginBottom: '12px' }}>
+            {pacingBlocked.reason === 'DAILY_CAP_REACHED' ? '🏆' : pacingBlocked.reason === 'EXPIRED_INVIABLE' ? '⏱️' : '⏳'}
+          </div>
+          <h3 style={{ fontSize: '20px', fontWeight: 900, color: 'var(--ink)', margin: '0 0 8px' }}>
+            {pacingBlocked.reason === 'DAILY_CAP_REACHED'
+              ? 'Tope Diario Completado (1,000 SP)'
+              : pacingBlocked.reason === 'EXPIRED_INVIABLE'
+              ? 'Jornada Diaria Cerrada'
+              : 'Descanso de Entrenamiento Activo'}
+          </h3>
+          <p style={{ fontSize: '13.5px', color: 'var(--ink-soft)', maxWidth: '480px', lineHeight: 1.5, margin: '0 0 20px' }}>
+            {pacingBlocked.error}
+          </p>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-pill-3d btn-pill-primary"
+              style={{ padding: '10px 22px', fontSize: '13px' }}
+            >
+              Volver al Centro de Control
+            </button>
+          </div>
+        </div>
+      ) : (
+        <iframe
+          ref={iframeRef}
+          src={gameUrl}
+          className="game-iframe-element"
+          sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+          title={gameTitle}
+          onLoad={() => {
+            const t = ticketRef.current || ticketData;
+            if (t) sendInitToIframe(t);
+          }}
+        />
+      )}
     </div>
   );
 }

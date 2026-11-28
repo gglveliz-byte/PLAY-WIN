@@ -18,23 +18,14 @@
   <div id="game-container">
     <canvas id="c"></canvas>
 
-    <!-- HUD de Carrera (Velocidad, Tiempo y Distancia) -->
-    <div id="racing-hud" class="racing-hud-layer">
-      <div class="hud-box hud-speed-box">
-        <span class="hud-label">VELOCIDAD</span>
-        <span id="hud-speed" class="hud-value">0 <small>KM/H</small></span>
-      </div>
-      <div class="hud-box hud-time-box">
-        <span class="hud-label">TIEMPO</span>
-        <span id="hud-time" class="hud-value">20</span>
-      </div>
-      <div class="hud-box hud-dist-box">
-        <span class="hud-label">DISTANCIA</span>
-        <span id="hud-dist" class="hud-value">0 <small>M</small></span>
-      </div>
+    <!-- Velocímetro Nativo en Esquina Inferior Izquierda -->
+    <div id="speedometer-widget" class="speedometer-pill">
+      <span class="speed-icon">⚡</span>
+      <span id="hud-speed" class="hud-value">0 <small>KM/H</small></span>
+      <span class="pc-nitro-hint">ESPACIO · NITRO</span>
     </div>
 
-    <!-- Botón Flotante TURBO en esquina superior para Móvil -->
+    <!-- Botón Táctil TURBO para Móvil -->
     <button id="btn-touch-nitro" class="mobile-corner-nitro" title="Turbo Nitro">
       <span>⚡</span> NITRO
     </button>

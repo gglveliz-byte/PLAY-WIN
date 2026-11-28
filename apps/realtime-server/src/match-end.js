@@ -15,13 +15,18 @@
  * ==============================================================================
  */
 import { detenerVigilancia } from './stall-watch.js';
+import { SEASON_POINTS } from '@playwin/database/constants';
 
-/** Puntos de temporada que recibe CADA jugador en un empate. */
-export const PUNTOS_EMPATE = 50;
+/** Puntos de temporada que recibe CADA jugador en un empate / doble sobrevivencia 90s. */
+export const PUNTOS_EMPATE = SEASON_POINTS.DRAW; // 10
 /** Puntos de temporada del ganador. */
-export const PUNTOS_VICTORIA = 100;
-/** Puntos de temporada del perdedor. */
-export const PUNTOS_DERROTA = 20;
+export const PUNTOS_VICTORIA = SEASON_POINTS.WIN; // 10
+/** Puntos de temporada del perdedor si superó el esfuerzo mínimo. */
+export const PUNTOS_DERROTA = SEASON_POINTS.LOSS_EFFORT; // 2
+/** Puntos en caso de abandono, trampa o muerte rápida (<20s). */
+export const PUNTOS_CERO = SEASON_POINTS.LOSS_ZERO; // 0
+/** Umbral mínimo de tiempo de juego activo para calificar al consuelo (20s). */
+export const MIN_EFFORT_MS = SEASON_POINTS.MIN_EFFORT_MS || 20000;
 
 /**
  * Marca la sala como terminada y cancela sus relojes pendientes.
@@ -117,6 +122,28 @@ export function cerrarEnEmpate(ctx, room, resumen) {
 }
 
 /**
+ * Determina si el perdedor califica para los puntos de esfuerzo de consuelo (+2 SP).
+ * Requiere: partida continua >= 20 segundos y que no haya sido trampa ni abandono.
+ * Si murió en < 20s (suicidio deliberado/AFK) o cometió infracción: 0 puntos.
+ *
+ * @param {object} room Sala del duelo.
+ * @param {string} motivo Motivo de cierre de la partida.
+ * @returns {number} Puntos de temporada para el perdedor (0 o 2).
+ */
+function calcularPuntosPerdedor(room, motivo) {
+  if (motivo === 'CHEAT' || motivo === 'DISQUALIFIED' || motivo === 'FORFEIT' || motivo === 'INACTIVITY') {
+    return PUNTOS_CERO;
+  }
+  const duracionMs = Date.now() - (room.startedAt || Date.now());
+  if (duracionMs < MIN_EFFORT_MS) {
+    // Muerte en < 20s = Suicidio deliberado / AFK feeding sin esfuerzo
+    return PUNTOS_CERO;
+  }
+  // Superó el umbral de juego activo y esfuerzo continuo
+  return PUNTOS_DERROTA;
+}
+
+/**
  * Cierra el duelo con un ganador.
  *
  * @param {object} ctx Dependencias del gestor de salas.
@@ -129,6 +156,7 @@ export function cerrarEnEmpate(ctx, room, resumen) {
  */
 export function cerrarConGanador(ctx, room, ganador, perdedor, motivo, resumen, puntosGanador = PUNTOS_VICTORIA) {
   const ganaA = ganador.id === room.playerA.id;
+  const puntosPerdedor = calcularPuntosPerdedor(room, motivo);
   cerrar(
     ctx,
     room,
@@ -139,11 +167,11 @@ export function cerrarConGanador(ctx, room, ganador, perdedor, motivo, resumen, 
       loserId: perdedor.id,
       reason: motivo,
       summary: resumen,
-      payout: { winnerSeasonPoints: puntosGanador, loserSeasonPoints: PUNTOS_DERROTA },
+      payout: { winnerSeasonPoints: puntosGanador, loserSeasonPoints: puntosPerdedor },
     },
     {
-      puntosA: ganaA ? puntosGanador : PUNTOS_DERROTA,
-      puntosB: ganaA ? PUNTOS_DERROTA : puntosGanador,
+      puntosA: ganaA ? puntosGanador : puntosPerdedor,
+      puntosB: ganaA ? puntosPerdedor : puntosGanador,
     }
   );
 }

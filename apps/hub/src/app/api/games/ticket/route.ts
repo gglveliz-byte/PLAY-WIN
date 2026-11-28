@@ -29,11 +29,37 @@ export async function POST(req: Request) {
       );
     }
 
+    const targetGameId = gameId || 'carreras';
+
+    // 2. Comprobar Pacing Engine y Viabilidad Diaria
+    const { passportService, evaluatePacingStatus } = await import('@playwin/database');
+    const passport = await passportService.getOrCreatePassport(user.id, targetGameId);
+
+    const pacing = evaluatePacingStatus({
+      dailyPoints: passport.daily_points || 0,
+      isPremium: user.has_premium === true,
+      cooldownUntil: passport.cooldown_until,
+    });
+
+    if (!pacing.canPlay) {
+      return NextResponse.json(
+        {
+          success: false,
+          reason: pacing.status,
+          error: pacing.reason,
+          cooldownSeconds: pacing.cooldownSeconds || 0,
+          minutesLeft: pacing.minutesLeft || 0,
+          dailyPoints: passport.daily_points || 0,
+        },
+        { status: pacing.status === 'PACING_COOLDOWN' ? 429 : 403 }
+      );
+    }
+
     const ticket = authLib.signMatchTicket({
       id: user.id,
       username: user.username,
       avatar: user.avatar_url || '🎮',
-      gameId: gameId || 'carreras',
+      gameId: targetGameId,
     });
 
     return NextResponse.json({
@@ -43,6 +69,7 @@ export async function POST(req: Request) {
       playerId: user.id,
       username: user.username,
       avatar: user.avatar_url || '🎮',
+      dailyPoints: passport.daily_points || 0,
       player: {
         id: user.id,
         username: user.username,

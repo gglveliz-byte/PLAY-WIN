@@ -10,7 +10,7 @@ description: Protocolo estricto de gobernanza de código, límite de líneas por
 
 ---
 
-## 🛑 1. Las 5 Reglas Inviolables de Ingeniería
+## 🛑 1. Las Reglas Inviolables de Ingeniería
 
 ### 📏 Regla 1: Límite Estricto de Tamaño (< 350 Líneas Estándar, Techo Máximo de 800 Líneas)
 * **Archivos Estándar y Nuevos Módulos:** Ningún archivo (`.ts`, `.tsx`, `.js`, `.css`) puede superar las **350 líneas de código**. Si supera las 300 líneas, es obligatorio modularizar.
@@ -46,11 +46,26 @@ El cliente (Next.js / Navegador / SDK) es un entorno inseguro por definición. Q
 * Queda prohibido el uso de comentarios perezosos como `// ... resto del código sin cambios`, `/* TODO */`, o funciones vacías.
 * Todo bloque entregado debe estar 100% implementado, funcional y listo para producción.
 
+### 📦 Regla 6: Mantenimiento del Catálogo y Cero Archivos Huérfanos
+* Al crear o modificar archivos en `apps/` o `packages/`, actualizar inmediatamente su ficha en `playwin-codebase-catalog/references/`.
+* Ejecutar obligatoriamente `npm run check:catalog` previo a dar por concluida la tarea.
+
+### 🪟 Regla 7: Descomposición Satélite de Modales (< 800 Líneas)
+* Cuando una vista u orquestador principal (como `PassportView.tsx` o `LeagueStandings.tsx`) se aproxime a 700 líneas, los diálogos o modales secundarios deben extraerse a un archivo satélite `<Vista>Modals.tsx` para salvaguardar el techo infranqueable de 800 líneas.
+
+### 📱 Regla 8: Compatibilidad Móvil y Desarrollo en Red Local (LAN)
+* En Next.js 15 (`next.config.ts`), mantener siempre `experimental.allowedDevOrigins` configurado para subredes LAN (`192.168.0.*`) para permitir pruebas en dispositivos móviles físicos.
+* Prohibido depender de URLs de WebSocket cableadas a `localhost` en componentes de cliente; usar siempre resolución dinámica por `window.location.hostname`.
+
 ---
 
 ## 📋 Checklist Obligatorio Previo a Guardar Cambios
-1. [ ] ¿El archivo tiene menos de 350 líneas?
+1. [ ] ¿El archivo tiene menos de 350 líneas (o menos de 800 si es orquestador)?
 2. [ ] ¿Hay alguna validación de dinero, premio o árbitro en el frontend que deba estar en el servidor?
 3. [ ] ¿Estoy utilizando las variables CSS del sistema en lugar de inventar colores HEX?
 4. [ ] ¿Revisé si ya existía una función similar en el repositorio antes de crear una nueva?
 5. [ ] ¿El código entregado está completo y sin elipsis?
+6. [ ] ¿El archivo está indexado en el catálogo y pasa `npm run check:catalog`?
+7. [ ] ¿Si el componente supera 700 líneas, extraje los modales a `<Vista>Modals.tsx`?
+8. [ ] ¿Las conexiones de red y WebSockets resuelven correctamente en móvil y red local (LAN)?
+

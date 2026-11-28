@@ -96,7 +96,7 @@
           if (!socket || socket.readyState === WebSocket.CLOSED) connect();
         }, 1000);
       } else {
-        reportOffline('No se pudo conectar con ' + api.wsUrl());
+        reportOffline('No se pudo conectar con el servidor.');
       }
     }
 
@@ -106,7 +106,7 @@
         socket = new WebSocket(api.wsUrl());
       } catch (err) {
         console.error('[PlayWin SDK] no se pudo crear el WebSocket:', err && err.message);
-        reportOffline('No se pudo abrir la conexión con ' + api.wsUrl() + ': ' + (err && err.message));
+        reportOffline('No se pudo conectar con el servidor.');
         return;
       }
 
@@ -116,14 +116,14 @@
       connectTimer = setTimeout(function () {
         if (socket && socket.readyState === WebSocket.CONNECTING) {
           try { socket.close(); } catch (_) {}
-          reportOffline('Sin respuesta de ' + api.wsUrl() + ' tras ' + (CONNECT_TIMEOUT_MS / 1000) + 's');
+          reportOffline('No se pudo conectar con el servidor.');
         }
       }, CONNECT_TIMEOUT_MS);
 
       socket.onopen = handleOpen;
       socket.onclose = handleClose;
       socket.onerror = function () {
-        if (!api.isMatchLive()) reportOffline('No se pudo conectar con ' + api.wsUrl());
+        if (!api.isMatchLive()) reportOffline('No se pudo conectar con el servidor.');
       };
       // El manejador de mensajes se guarda desde el principio y se engancha a
       // CADA socket nuevo. Antes solo se asignaba a un socket ya existente, así

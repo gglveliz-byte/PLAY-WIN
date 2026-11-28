@@ -40,6 +40,9 @@
     "test:migrate": "node --env-file=.env.test packages/database/src/migrate-league-integrity.mjs",
     "test:migrate:ranks": "node --env-file=.env.test packages/database/src/migrate-rank-tier-trigger.mjs",
     "test:governance": "node test/code_protection_governance_test.mjs",
+    "check:catalog": "node scripts/verify-catalog-sync.mjs",
+    "test:pacing": "node test/pacing_and_whop_test.mjs",
+    "audit:all": "node scripts/audit_full_integration.mjs",
     "test:all": "npm run test:governance && npm run test:db && npm run test:duel && npm run test:anticheat && npm run test:cyber && npm run test:collusion && npm run test:leagues && npm run test:treasury && npm run test:e2e && npm run test:email && npm run test:history"
   },
   "keywords": [
@@ -51,5 +54,8 @@
     "neon-postgres"
   ],
   "author": "Play Win Team",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "postcss": "^8.5.29"
+  }
 }

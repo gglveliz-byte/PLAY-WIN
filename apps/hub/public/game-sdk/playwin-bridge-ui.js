@@ -22,6 +22,49 @@
     return (
       '<div id="pw-reconnect-banner" class="pw-reconnect-banner"></div>' +
 
+      // 0. Menú Previo / Sala de Espera del Juego (Top, Activos, Historial y JUGAR)
+      '<div id="pw-screen-menu" class="pw-screen active"><div class="pw-card pw-card-menu">' +
+        '<div class="pw-badge">SALA DE JUEGO 1v1</div>' +
+        '<div class="pw-menu-header">' +
+          '<div class="pw-menu-avatar-bubble">' + (player.avatar || '🎮') + '</div>' +
+          '<div class="pw-menu-header-info">' +
+            '<div class="pw-menu-player-name">' + (player.username || 'Piloto') + '</div>' +
+            '<div class="pw-menu-player-meta">' +
+              '<span class="pw-prank">' + (player.rank || 'ORO') + '</span>' +
+              '<span class="pw-menu-rating">RATING ' + (player.skillRating || 1820) + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="pw-menu-grid">' +
+          // Columna 1: Top Jugadores y Activos
+          '<div class="pw-menu-col">' +
+            '<div class="pw-menu-col-header">' +
+              '<span class="pw-col-title">TOP JUGADORES</span>' +
+              '<span id="pw-menu-online-count" class="pw-online-pill">🟢 <span id="pw-online-num">0</span> activos</span>' +
+            '</div>' +
+            '<div id="pw-menu-top-list" class="pw-menu-list">' +
+              '<div class="pw-list-empty">Cargando clasificación...</div>' +
+            '</div>' +
+          '</div>' +
+
+          // Columna 2: Historial del Jugador
+          '<div class="pw-menu-col">' +
+            '<div class="pw-menu-col-header">' +
+              '<span class="pw-col-title">TU HISTORIAL RECIENTE</span>' +
+            '</div>' +
+            '<div id="pw-menu-history-list" class="pw-menu-list">' +
+              '<div class="pw-list-empty">Cargando partidas...</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="pw-menu-actions">' +
+          '<button id="pw-btn-start-match" class="pw-btn-pill pw-btn-primary-hero">🎮 JUGAR AHORA ➔</button>' +
+          '<button id="pw-btn-menu-back" class="pw-btn-pill pw-btn-secondary">VOLVER AL HUB</button>' +
+        '</div>' +
+      '</div></div>' +
+
       // 1. Matchmaking (radar)
       '<div id="pw-screen-mm" class="pw-screen"><div class="pw-card">' +
         '<div class="pw-badge">PLAY WIN ARENA 1v1</div>' +
@@ -47,23 +90,27 @@
         '<p class="pw-subtitle">Ambos compiten con la misma pista exacta.</p>' +
       '</div></div>' +
 
-      // 3. HUD en vivo (sin botón de pausa)
-      '<div id="pw-live-hud">' +
-        '<div class="pw-hud-col"><span style="font-size:11px;font-weight:700;color:var(--pw-mute);">TÚ ' +
-          '<span id="pw-hud-ping" class="pw-ping-badge">--ms</span></span>' +
-          '<span id="pw-hud-my-score" class="pw-hud-score">0</span></div>' +
+      // 3. HUD en vivo (Barra superior compacta de una sola línea)
+      '<div id="pw-live-hud" class="pw-live-hud">' +
+        '<div class="pw-hud-col pw-hud-left">' +
+          '<span class="pw-hud-tag">TÚ</span>' +
+          '<span id="pw-hud-my-score" class="pw-hud-score">0</span>' +
+          '<span id="pw-hud-ping" class="pw-ping-badge">--ms</span>' +
+        '</div>' +
         '<div id="pw-hud-lead-badge" class="pw-lead-pill pw-lead-winning">EMPATADOS</div>' +
-        '<div class="pw-hud-col"><span id="pw-hud-opp-name" style="font-size:11px;font-weight:700;color:var(--pw-mute);">RIVAL</span>' +
+        '<div class="pw-hud-col pw-hud-right">' +
           '<span id="pw-hud-opp-score" class="pw-hud-score">0</span>' +
+          '<span id="pw-hud-opp-name" class="pw-hud-tag pw-hud-opp-name">RIVAL</span>' +
           '<span id="pw-hud-bot-badge" class="pw-hud-bot-badge">🤖 BOT</span>' +
-          '<button id="pw-btn-surrender" class="pw-btn-surrender" title="Rendirse">Rendirse</button></div>' +
+          '<button id="pw-btn-surrender" class="pw-btn-surrender" title="Rendirse" aria-label="Rendirse">✕</button>' +
+        '</div>' +
       '</div>' +
 
       // 4. Resultado final
       '<div id="pw-screen-result" class="pw-screen"><div class="pw-card">' +
         '<div id="pw-res-banner" class="pw-result-banner pw-result-win">¡VICTORIA!</div>' +
         '<p id="pw-res-summary" class="pw-subtitle">El oponente se estrelló contra un obstáculo.</p>' +
-        '<div id="pw-res-points" class="pw-points-pill">+100 PUNTOS DE LIGA</div>' +
+        '<div id="pw-res-points" class="pw-points-pill">+10 PUNTOS DE TEMPORADA</div>' +
         '<div class="pw-btn-stack"><button id="pw-btn-rematch" class="pw-btn-pill">SIGUIENTE DUELO ➔</button>' +
         '<button id="pw-btn-lobby" class="pw-btn-pill pw-btn-secondary">VOLVER AL HUB</button></div>' +
       '</div></div>' +

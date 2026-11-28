@@ -120,16 +120,27 @@ Al cerrar, además se pone `season_points = 0` para todos los miembros y `is_loc
 
 ---
 
-## 5. Puntuación de Partida (no confundir con MMR)
+## 5. Puntuación de Partida, Topes Diarios y Viabilidad
 
-| Resultado del duelo | Season Points | Efecto en MMR |
-| :--- | :---: | :--- |
-| 🥇 Victoria | **+100** | **Ninguno** |
-| 🥈 Derrota | **+20** | **Ninguno** |
-| 🚪 Abandono / Rendición | **0** | **Ninguno** |
-| 🚫 Descalificación por trampa | **0** | **Ninguno** |
+La acumulación de Season Points responde al **Dynamic Pacing Engine** para garantizar equidad deportiva, erradicar el suicidio deliberado (AFK feeding) e impedir ventajas de tiempo injustas:
 
-El MMR **solo** se mueve en el cierre semanal (sección 4).
+| Resultado del duelo | Season Points | Condición de Validación | Efecto en MMR |
+| :--- | :---: | :--- | :--- |
+| 🥇 **Victoria** | **+10** | Superar al rival limpiamente | **Ninguno** (solo al cierre semanal) |
+| ⏱️ **Sobreviven 90s** | **+10** | Ambos aguantan los 90s completos sin colisionar | **Ninguno** |
+| 🥈 **Derrota con Esfuerzo** | **+2** | **Triple Filtro Obligatorio:**<br>1. Duración continua $\ge 20$s.<br>2. Inputs activos registrados por el servidor.<br>3. Score medible in-game.<br>*(Máximo 5 derrotas bonificadas por día = 10 pts max)* | **Ninguno** |
+| 🚫 **Muerte Instantánea (<20s)** | **0** | Suicidio / Feeding deliberado = Anulada | **Ninguno** |
+| 🚪 **Abandono / Trampa** | **0** | Desconexión voluntaria o descalificación anti-cheat | **Ninguno** |
+| 🛑 **6ª Derrota Diaria en adelante** | **0** | Consuelo agotado para la jornada | **Ninguno** |
+
+### 🛑 Topes Inmutables y Ley del Reloj:
+- **Tope Diario:** **100 Season Points** (se reinicia a las 00:00 UTC).
+- **Tope Semanal:** **700 Season Points** (100 pts/día $\times$ 7 días).
+- **Inviabilidad Matemática Universal (Free y VIP):**  
+  La jornada diaria cierra a las **23:59:59 UTC**. Si el tiempo restante del día es menor que el tiempo físico mínimo necesario para jugar las partidas faltantes ($\text{Puntos Faltantes} / 10 \times 2\text{ min}$), el sistema entra en estado `EXPIRED_INVIABLE`.  
+  *Un usuario VIP que entre a las 23:50 necesitando 70 puntos (14 minutos de juego) quemará irreversiblemente su día así gane todas sus partidas en esos 10 minutos.*
+- **Desempate en Cierre Semanal:**  
+  Si múltiples jugadores alcanzan 700 pts, el 1º lugar se otorga a quien haya registrado el punto 700 **primero en el tiempo** (`created_at` del Season Point). Segundo criterio: % Winrate; tercer criterio: Score in-game.
 
 ---
 

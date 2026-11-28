@@ -48,7 +48,7 @@ export const matchService = {
 
       // 2. Actualizar Pasaporte del Jugador 1
       const isP1Winner = winnerId === player1Id;
-      await passportService.updatePassportStats(client, player1Id, gameId, {
+      const resP1 = await passportService.updatePassportStats(client, player1Id, gameId, {
         isWin: isP1Winner,
         pointsDelta: isP1Winner ? p1PointsDelta : p2PointsDelta,
         score: p1Score,
@@ -56,13 +56,13 @@ export const matchService = {
 
       // 3. Actualizar Pasaporte del Jugador 2
       const isP2Winner = winnerId === player2Id;
-      await passportService.updatePassportStats(client, player2Id, gameId, {
+      const resP2 = await passportService.updatePassportStats(client, player2Id, gameId, {
         isWin: isP2Winner,
         pointsDelta: isP2Winner ? p1PointsDelta : p2PointsDelta,
         score: p2Score,
       });
 
-      // 4. Si los jugadores están en una micro-liga activa de 10, sumar sus Season Points en league_members
+      // 4. Si los jugadores están en una micro-liga activa de 10, sumar los Season Points efectivos en league_members
       const updateLeaguePointsSql = `
         UPDATE league_members
         SET season_points = season_points + $2
@@ -70,8 +70,8 @@ export const matchService = {
           SELECT id FROM league_groups WHERE game_id = $3 AND is_locked = FALSE
         );
       `;
-      await client.query(updateLeaguePointsSql, [player1Id, isP1Winner ? p1PointsDelta : p2PointsDelta, gameId]);
-      await client.query(updateLeaguePointsSql, [player2Id, isP2Winner ? p1PointsDelta : p2PointsDelta, gameId]);
+      await client.query(updateLeaguePointsSql, [player1Id, resP1?.pointsAwarded ?? 0, gameId]);
+      await client.query(updateLeaguePointsSql, [player2Id, resP2?.pointsAwarded ?? 0, gameId]);
 
       return matchRecord;
     });

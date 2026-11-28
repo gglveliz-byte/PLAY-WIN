@@ -174,6 +174,10 @@ async function runDuelTest() {
   console.log('✅ Telemetría retransmitida en ambos sentidos (RIVAL_TICK).');
 
   // ── Fin de partida: gana quien más distancia acumuló ───────────────────────
+  // Simulamos 25s de juego activo para calificar al esfuerzo mínimo del perdedor (MIN_EFFORT_MS >= 20s)
+  for (const r of roomManager.rooms.values()) {
+    r.startedAt = Date.now() - 25000;
+  }
   // El juego de esta prueba usa el criterio por puntaje (no es 'carreras'),
   // así que la victoria se resuelve con _resolveScoreWinner.
   clientA.send(JSON.stringify({ action: 'PLAYER_TICK', x: 300, y: 0, score: 180, isAlive: true }));

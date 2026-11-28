@@ -21,6 +21,8 @@ export interface PassportViewProps {
   passports: any[];
   onOpenAuth: () => void;
   onLaunchGame: (gameId: string) => void;
+  selectedGameId?: string;
+  onSelectGame?: (gameId: string) => void;
 }
 
 export const GAME_NAMES: Record<string, { name: string; badge: string; color: string }> = {

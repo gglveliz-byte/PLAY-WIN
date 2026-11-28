@@ -91,6 +91,13 @@ export { passportService } from './services/passports.js';
 export { matchService } from './services/matches.js';
 export { leagueService } from './services/leagues.js';
 export { ledgerService } from './services/ledger.js';
+export {
+  evaluatePacingStatus,
+  isDifferentUTCDay,
+  getMinutesUntilEndOfDayUTC,
+  calculateDynamicCooldown,
+  PACING_CONFIG,
+} from './services/pacing.js';
 
 // Constantes de negocio compartidas (única fuente de verdad)
 export {
@@ -99,6 +106,9 @@ export {
   LEDGER_STATUS,
   LEAGUE_PRIZE_POOL,
   PRIZE_SPLIT,
+  PRO_SUBSCRIPTION_NET_USD,
+  PRO_SUBSCRIPTION_SURCHARGE_USD,
+  PRO_SUBSCRIPTION_TOTAL_USD,
   MMR_DELTAS,
   MMR_MID_RANGE,
   MMR_LOW_RANGE,

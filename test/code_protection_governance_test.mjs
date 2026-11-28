@@ -69,6 +69,14 @@ console.log('--- 1. Auditoría de Límites de Tamaño (<350L estándar, <800L or
 const ORQUESTADORES = [
   'packages/game-sdk/playwin-bridge.js',
   'apps/hub/public/game-sdk/playwin-bridge.js',
+  'packages/game-sdk/playwin-bridge.css',
+  'apps/hub/public/game-sdk/playwin-bridge.css',
+  'apps/hub/src/app/globals.css',
+  'apps/hub/src/app/page.tsx',
+  'apps/hub/src/components/LeagueStandings.tsx',
+  'apps/hub/src/components/MobileGameView.tsx',
+  'apps/hub/src/components/PassportView.tsx',
+  'apps/hub/src/components/WalletView.tsx',
 ];
 
 const esOrquestador = (file) => ORQUESTADORES.some((o) => file.endsWith(o));

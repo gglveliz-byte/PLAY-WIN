@@ -8,20 +8,22 @@
 .os-rail {
   position: relative;
   display: flex;
-  align-items: stretch;
+  align-items: flex-end;
+  width: 100%;
   gap: 12px;
   min-height: 0;
-  padding: 4px 2px;
+  padding: 16px 4px 4px;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: visible;
   scroll-behavior: smooth;
   scrollbar-width: thin;
 }
 
 .rail-card {
   position: relative;
-  flex: 0 0 auto;
-  width: 132px;
+  flex: 1 1 0;
+  height: calc(100% - 10px);
+  min-width: 132px;
   border-radius: var(--radius-card);
   border: 1px solid var(--line);
   background: var(--card);
@@ -31,19 +33,40 @@
   font-family: inherit;
   text-align: left;
   color: var(--ink);
-  transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.3s, transform 0.3s;
-  box-shadow: 0 8px 20px rgba(12, 12, 14, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  opacity: 0.85;
+  filter: saturate(0.9);
+  transition: flex 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.35s ease,
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s, opacity 0.3s, filter 0.3s;
+  box-shadow: 0 6px 16px rgba(12, 12, 14, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
-/* La tarjeta elegida ocupa el doble: es el «juego activo» del panel. */
+/* La tarjeta elegida SOBRESALE con elevación, altura completa y halo 3D Tangerine */
 .rail-card.is-active {
-  width: 300px;
-  box-shadow: 0 18px 40px rgba(12, 12, 14, 0.18), 0 0 0 2px var(--orange) inset;
+  flex: 2 1 0;
+  height: 100%;
+  min-width: 300px;
+  opacity: 1;
+  filter: saturate(1.12);
+  transform: translateY(-12px);
+  z-index: 10;
+  border-color: var(--orange);
+  box-shadow: 0 16px 40px rgba(210, 105, 26, 0.35),
+              0 0 0 2px var(--orange) inset,
+              inset 0 2px 0 rgba(255, 255, 255, 0.9);
 }
 
 .rail-card:hover {
-  transform: translateY(-3px);
+  opacity: 0.95;
+  transform: translateY(-4px);
+}
+
+.rail-card.is-active:hover {
+  transform: translateY(-14px) scale(1.01);
+  box-shadow: 0 20px 48px rgba(210, 105, 26, 0.42),
+              0 0 0 2px var(--orange) inset,
+              inset 0 2px 0 rgba(255, 255, 255, 0.95);
 }
 
 .rail-thumb {

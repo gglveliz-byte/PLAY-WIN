@@ -57,7 +57,7 @@ const cameraTurnScale = 2;         // Camera turn rotation
 const worldRotateScale = 0.00005;  // World rotate scale
 
 // Level settings
-const maxTime = 20;                // Starting time (seconds)
+const maxTime = 60;                // Starting time (60 seconds, standard Play Win 1v1 duel)
 const checkPointTime = 10;         // Time bonus per checkpoint
 const checkPointDistance = 1e5;    // Distance between checkpoints
 const maxDifficultySegment = 9e3;  // Distance until max difficulty
@@ -655,10 +655,10 @@ function drawPlayerCar(turnAngle, braking, nitroActive) {
     const isPortrait = c.height > c.width;
     const carX = c.width / 2;
 
-    // Elevate car in portrait mobile so it floats cleanly above bottom controls!
-    const carBottomMargin = isPortrait ? Math.min(c.height * 0.15, 120) : 32;
+    // Proporción y elevación armónica: en PC el auto no se aplasta a 32px del fondo
+    const carBottomMargin = isPortrait ? Math.min(c.height * 0.15, 120) : Math.max(56, Math.min(c.height * 0.14, 125));
     const carY = c.height - carBottomMargin;
-    const carW = isPortrait ? Math.min(c.width * 0.29, 150) : Math.min(c.width * 0.22, 195);
+    const carW = isPortrait ? Math.min(c.width * 0.32, 160) : Math.min(c.height * 0.32, 260);
     const carH = carW * 0.44;
 
     context.save();
@@ -772,8 +772,8 @@ function drawRivalGhostCar(turnAngle) {
     if (deltaZ < -80 || deltaZ > drawDistance * segmentLength) return;
 
     const isPortrait = c.height > c.width;
-    const playerCarW = isPortrait ? Math.min(c.width * 0.29, 150) : Math.min(c.width * 0.22, 195);
-    const carBottomMargin = isPortrait ? Math.min(c.height * 0.15, 120) : 32;
+    const playerCarW = isPortrait ? Math.min(c.width * 0.32, 160) : Math.min(c.height * 0.32, 260);
+    const carBottomMargin = isPortrait ? Math.min(c.height * 0.15, 120) : Math.max(56, Math.min(c.height * 0.14, 125));
     const playerCarY = c.height - carBottomMargin;
 
     let rx = 0;
@@ -891,11 +891,11 @@ function drawRivalGhostCar(turnAngle) {
 function Update(timestamp = performance.now()) {
     requestAnimationFrame(Update);
 
-    // Protección para pantallas de alta tasa de refresco (90Hz, 120Hz, 144Hz, 240Hz):
-    // Limita la física y el bucle a un máximo estricto de 60 FPS
+    // Protección para pantallas de alta tasa de refresco (60Hz, 90Hz, 120Hz, 144Hz):
+    // Sincronización suave con límite de cuadro adaptativo para erradicar micro-stutter
     const elapsed = timestamp - lastFrameTime;
-    if (elapsed < 14) return;
-    lastFrameTime = timestamp - (elapsed % TARGET_FRAME_MS);
+    if (elapsed < 12) return;
+    lastFrameTime = timestamp;
 
     frames++;
     // Sizing canvas dynamically
@@ -1033,9 +1033,11 @@ function Update(timestamp = performance.now()) {
         audioSys.playCheckpoint();
     }
 
-    // 3D Perspective Projection
-    const projectScale = (new Vec3(1, -1, 1)).Multiply(c.width / 2 / cameraDepth);
-    const horizon = c.height / 2 - Math.tan(playerPitch) * projectScale.y;
+    // 3D Perspective Projection (Calibrada con FOV vertical en PC para evitar distorsión 16:9)
+    const isPortraitScreen = c.height > c.width;
+    const fovBase = isPortraitScreen ? (c.width / 2 / cameraDepth) : (c.height * 0.72 / cameraDepth);
+    const projectScale = (new Vec3(1, -1, 1)).Multiply(fovBase);
+    const horizon = (isPortraitScreen ? c.height / 2 : c.height * 0.46) - Math.tan(playerPitch) * projectScale.y;
     const backgroundOffset = Math.sin(cameraHeading) / 2;
     const light = Math.cos(heading);
 

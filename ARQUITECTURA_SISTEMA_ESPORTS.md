@@ -186,6 +186,55 @@ classDiagram
 
 ---
 
+## ⏱️ 4.1. Nuevo Sistema Matemático de Ritmo Dinámico, Topes y Viabilidad (Dynamic Pacing Engine)
+
+Para evitar ventajas injustas (*Pay to Win*), desincentivar el suicidio deliberado (*AFK Feeding*) y establecer oportunidades transparentes tanto para jugadores **Free** como **PRO/VIP**, la asignación de puntos opera bajo este modelo:
+
+### 1. Parámetros Inmutables de Juego:
+* **Duración Máxima de Partida:** **90 segundos de juego activo** (Total ciclo: 2 min con emparejamiento y pantalla final).
+* **Muerte Súbita:** El primer jugador en colisionar o caer pierde la partida.
+* **Victoria de Élite (Sobrevivencia Total):** Si ambos superan los 90 segundos con vida, se declara **Victoria Compartida (+10 Season Points a ambos)**.
+* **Tope Diario Estricto:** **100 Season Points / día** (Meta semanal máxima: **700 Season Points**).
+
+### 2. Tabla de Asignación y Umbrales Anti-Fraude:
+| Resultado | Season Points | Condición de Elegibilidad (Anti-AFK & Telemetría) | Impacto en MMR |
+| :--- | :---: | :--- | :---: |
+| 🏆 **Victoria** | **+10 pts** | Superar al rival limpiamente con telemetría válida. | **+25 MMR** (o ajuste semanal) |
+| ⏱️ **Sobreviven 90s** | **+10 pts** | Ambos aguantan el cronómetro completo sin colisionar. | **+25 MMR** |
+| 🥈 **Derrota con Esfuerzo** | **+2 pts** | **Superar Triple Filtro de Esfuerzo Obligatorio:**<br>1. Duración continua $\ge 20$ segundos.<br>2. Telemetría de inputs activos (sin pausas > 3s).<br>3. Score medible (>150m en Carrera, >3 tubos en Flapy, >2 naves en Space).<br>*(Tope máximo de 5 derrotas bonificadas al día).* | **-15 MMR** |
+| 🚫 **Muerte Instantánea (<20s)** | **0 pts** | Muerte antes de 20s = Suicidio deliberado / AFK feeding = Anulado. | **-20 MMR** |
+| 🚪 **Abandono / Inactividad** | **0 pts** | Desconexión voluntaria o inactividad prolongada = Anulado. | **-20 MMR** |
+| 🛑 **6ª Derrota Diaria en adelante** | **0 pts** | Consuelo diario agotado (máx. 10 pts de consuelo/día). | **-15 MMR** |
+
+> 🛡️ **Doctrina del Esfuerzo Real en Premio de Consuelo:**  
+> Ningún jugador recibe puntos de consuelo de forma pasiva o suicidándose rápido al arrancar. Para obtener los +2 Season Points de derrota, el servidor de duelos valida obligatoriamente que el usuario compitió activamente durante al menos 20 segundos y generó inputs reales. Si choca intencionalmente en los primeros segundos para acumular puntos sin jugar, recibe **0 puntos** y penalización en su MMR.
+
+### 3. Modelo Free vs. Suscriptor PRO (Pausas Dinámicas vs. Sesión Continua):
+* **Suscriptor PRO / VIP (Sin Pausas):**  
+  Puede jugar sus partidas de forma continua sin tiempos de espera forzados entre duelos (completando los 100 puntos en aproximadamente 20 minutos netos de juego).  
+  **Sin embargo, la Ley del Reloj es Inviolable:** El tope diario es de 100 puntos y expira a las **23:59:59 UTC**. Si un usuario VIP ingresa a las **23:50 UTC** y le faltan 70 puntos (lo que requiere como mínimo 7 victorias consecutivas = 14 minutos de juego ininterrumpido), **el sistema declara la jornada matemáticamente INVIABLE**. Aunque gane todas las partidas que juegue en esos 10 minutos restantes, el tiempo físico es insuficiente y el cupo restante del día **se quema irreversiblemente**. No existen prórrogas, compras de puntos ni pases mágicos.
+* **Usuario Gratuito (Pausas Inteligentes y Dinámicas):**  
+  Las pausas entre partidas se recalculan dinámicamente según el rendimiento del jugador y el tiempo restante del día:
+  $$\text{Puntos Faltantes} = 100 - \text{Puntos Obtenidos Hoy}$$
+  $$\text{Minutos Mínimos Requeridos} = \left(\frac{\text{Puntos Faltantes}}{10}\right) \times 2\text{ minutos}$$
+  * **Si va ganando:** El sistema espacia las pausas en descansos calculados de 1.5 a 2.5 horas a lo largo del día.
+  * **Si empieza a perder:** El sistema detecta la urgencia matemática y **comprime las pausas a 15-20 minutos** para que aún tenga oportunidad de recuperarse antes de medianoche.
+  * **Punto de Inviabilidad Absoluta:** Si el tiempo restante del día es menor que los minutos mínimos requeridos para ganar las partidas necesarias, el sistema notifica el estado `EXPIRED_INVIABLE`: la jornada diaria se sella y el usuario quema el cupo restante sin importar el estatus de suscripción.
+
+### 4. Estados de la Jornada Diaria del Jugador:
+1. `ACTIVE`: Puede buscar partida de inmediato (VIP siempre que no esté en tope; Free cuando finaliza su pausa).
+2. `PACING_COOLDOWN`: (Solo Free) Temporizador de descanso activo entre duelos; el sistema muestra reloj de cuenta regresiva.
+3. `DAILY_CAP_REACHED`: Ha alcanzado los 100 Season Points diarios; clasificado y seguro hasta el reseteo de las 00:00 UTC.
+4. `EXPIRED_INVIABLE`: Tiempo restante del día $< \text{Minutos Mínimos Requeridos}$. Matemáticamente imposible alcanzar los 100 pts diarios; cupo del día cerrado.
+
+### 5. Criterio Maestro de Desempate Semanal:
+Si dos o más competidores de la liga de 10 alcanzan el tope de 700 puntos el domingo:
+1. **1º Lugar (Gana el premio):** Quien haya alcanzado los 700 puntos **primero en el tiempo** (`created_at` con milisegundos en base de datos).
+2. **2º Criterio:** Mayor porcentaje de efectividad de victorias (% Winrate).
+3. **3º Criterio:** Mayor puntuación técnica acumulada en partida (*In-game Score*).
+
+---
+
 ## 🎯 5. Motor de Sharding y Formación de Ligas (Grupos de 10)
 
 Cuando hay 100.000 jugadores en un juego, el sistema ejecuta un algoritmo de agrupamiento por proximidad de Skill Rating:

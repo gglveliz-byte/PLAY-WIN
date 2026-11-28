@@ -65,6 +65,14 @@ export const PRIZE_SPLIT = Object.freeze({
 });
 
 /**
+ * Constantes de facturación oficial de membresía Play Win PRO.
+ * $10.00 USD neto + $0.84 USD tarifa bancaria Whop (5% + $0.30) = $10.84 USD total a cobrar al cliente.
+ */
+export const PRO_SUBSCRIPTION_NET_USD = 10.00;
+export const PRO_SUBSCRIPTION_SURCHARGE_USD = 0.84;
+export const PRO_SUBSCRIPTION_TOTAL_USD = 10.84;
+
+/**
  * Ajuste de Skill Rating (MMR) por posición final en la liga.
  *
  * 🔴 REGLA DOCTRINAL: el MMR se ajusta UNA SOLA VEZ por semana, al cerrar la
@@ -88,14 +96,23 @@ export const MMR_MID_RANGE = Object.freeze({ FROM: 4, TO: 7 });
 export const MMR_LOW_RANGE = Object.freeze({ FROM: 8, TO: 9 });
 
 /**
- * Season Points otorgados por cada duelo 1v1.
+ * Season Points otorgados por cada duelo 1v1 según el Dynamic Pacing Engine.
  * Estos puntos NO afectan al MMR.
  */
 export const SEASON_POINTS = Object.freeze({
   WIN: 100,
-  LOSS: 20,
+  DRAW: 100,
+  LOSS_EFFORT: 20,
+  LOSS_ZERO: 0,
   FORFEIT: 0,
   CHEAT: 0,
+  DAILY_CAP: 1000,
+  WEEKLY_CAP: 7000,
+  MAX_DAILY_LOSSES_BONUS: 5,
+  MIN_EFFORT_MS: 20000, // 20 segundos mínimos continuos requeridos para premio de consuelo
+  FREE_BURST_MATCHES: 10, // 10 partidas continuas libres de enfriamiento
+  BASE_COOLDOWN_WIN_MINUTES: 15, // descanso base al ganar tras agotar la ráfaga libre
+  BASE_COOLDOWN_LOSS_MINUTES: 5, // descanso base al perder tras agotar la ráfaga libre
 });
 
 /** MMR inicial de un pasaporte nuevo (`game_passports.skill_rating` DEFAULT). */
@@ -156,15 +173,9 @@ export const RECONNECT_GRACE_MS = 15000;
 export const GHOST_MATCH_TIMEOUT_MS = 3500;
 
 /**
- * Duración máxima de un duelo, en milisegundos.
+ * Duración máxima de un duelo activo, en milisegundos (90 segundos de juego).
  *
- * Sin este tope una partida podía no terminar NUNCA. Ocurre de verdad: en Sky
- * Runner los dos jugadores avanzan al mismo ritmo y la pista siempre ofrece un
- * paso practicable, así que dos jugadores buenos pueden sobrevivir
- * indefinidamente. El duelo se quedaba abierto, no se registraba resultado y la
- * sala seguía ocupada.
- *
- * Al agotarse el tiempo gana quien más puntuación tenga (en carreras, más
- * distancia; en Sky Runner, más tiempo sobrevivido).
+ * Al agotarse los 90s, si ambos competidores sobreviven se declara Victoria Compartida (+10 SP).
+ * Si hay caída o diferencia de score, se resuelve con muerte súbita o récord técnico.
  */
-export const MATCH_TIME_LIMIT_MS = 180000; // 3 minutos
+export const MATCH_TIME_LIMIT_MS = 90000; // 90 segundos de juego activo

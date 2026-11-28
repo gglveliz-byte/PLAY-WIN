@@ -837,7 +837,7 @@
                 if (!item.passed && item.x + item.width / 2 < bat.x) {
                     item.passed = true;
                     score++;
-                    hudScore.textContent = score;
+                    if (hudScore) hudScore.textContent = score;
 
                     // Sonido y partículas
                     audio.playPoint(score);
@@ -1368,10 +1368,10 @@
         currentState = STATE_PLAYING;
         score = 0;
         currentLevel = 1;
-        hudScore.textContent = '0';
+        if (hudScore) hudScore.textContent = '0';
         if (hudLevel) hudLevel.textContent = '1';
-        screenTitle.classList.remove('active');
-        screenGameOver.classList.remove('active');
+        if (screenTitle) screenTitle.classList.remove('active');
+        if (screenGameOver) screenGameOver.classList.remove('active');
         if (levelUpBanner) levelUpBanner.classList.remove('show');
         trunks.reset();
         particles.reset();

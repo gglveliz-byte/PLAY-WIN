@@ -62,6 +62,15 @@ Todos los juegos deben renderizar o delegar al SDK las siguientes **4 fases obli
 
 > 🔴 **Aviso sobre `RENDIRSE`:** el botón llama **directamente** a `notifyCrash()` **sin diálogo de confirmación** (`playwin-bridge.js:129`). Un clic accidental cuesta la partida. Si tocas este componente, **añade la confirmación** — es una regla del diseño que hoy no se cumple.
 
+### 3.1 Directiva de HUD Superior Único y Telemetría Nativa
+
+* **HUD en 1 Sola Línea:** `#pw-live-hud` es el único dueño legítimo de puntuación, reloj, estado del rival y rendición. En móvil opera a altura reducida (`32px`), con `white-space: nowrap`, `overflow: hidden` y botón de rendirse `✕` de 19px.
+* **Cero Marcadores Duplicados:** Ningún juego debe renderizar tarjetas o marcadores HTML superiores propios para puntaje o tiempo.
+* **Telemetría Nativa en Esquinas Inferiores:** Métricas exclusivas del juego (velocímetro, nitro, escudos) deben anclarse abajo a la izquierda o derecha, junto a los mandos táctiles y lejos del HUD superior.
+* **Cero Pantallas Single-Player Huérfanas:** Prohibido dejar pantallas de título, pausa local o game over en el HTML de los juegos. El ciclo 1v1 es gobernado 100% por el SDK.
+* **Resolución Dinámica de WebSocket en LAN:** El launcher del juego debe resolver `ws://${window.location.hostname}:3001/ws` dinámicamente cuando el cliente se conecta desde un móvil por red local (LAN/Wi-Fi).
+
+
 ### Pantalla 4 · Resultado de Partida
 
 * *Título:* `¡VICTORIA!` o `DERROTA`.

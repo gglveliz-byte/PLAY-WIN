@@ -39,6 +39,11 @@ CREATE TABLE IF NOT EXISTS game_passports (
     rank_tier VARCHAR(16) DEFAULT 'BRONZE', -- BRONZE, SILVER, GOLD, PLATINUM, DIAMOND, ELITE
     skill_rating INT DEFAULT 1200,
     season_points INT DEFAULT 0,
+    daily_points INT DEFAULT 0,
+    daily_losses_count INT DEFAULT 0,
+    daily_matches_count INT DEFAULT 0,
+    daily_reset_at TIMESTAMPTZ DEFAULT NOW(),
+    cooldown_until TIMESTAMPTZ DEFAULT NOW(),
     total_matches INT DEFAULT 0,
     wins INT DEFAULT 0,
     losses INT DEFAULT 0,
@@ -46,6 +51,13 @@ CREATE TABLE IF NOT EXISTS game_passports (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     CONSTRAINT unique_user_game UNIQUE (user_id, game_id)
 );
+
+-- Migración idempotente para pacing diario y descansos dinámicos en bases existentes
+ALTER TABLE game_passports ADD COLUMN IF NOT EXISTS daily_points INT DEFAULT 0;
+ALTER TABLE game_passports ADD COLUMN IF NOT EXISTS daily_losses_count INT DEFAULT 0;
+ALTER TABLE game_passports ADD COLUMN IF NOT EXISTS daily_matches_count INT DEFAULT 0;
+ALTER TABLE game_passports ADD COLUMN IF NOT EXISTS daily_reset_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE game_passports ADD COLUMN IF NOT EXISTS cooldown_until TIMESTAMPTZ DEFAULT NOW();
 
 -- 3. Grupos de Micro-Ligas Semanales (10 Jugadores Cerradas)
 CREATE TABLE IF NOT EXISTS league_groups (

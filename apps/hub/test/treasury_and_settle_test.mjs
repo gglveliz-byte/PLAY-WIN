@@ -50,6 +50,9 @@ if (!connectionString || !CRON_SECRET || !JWT_SECRET || !WHOP_WEBHOOK_SECRET) {
   );
 }
 
+const HUB_PORT = process.env.HUB_PORT || '3005';
+const BASE_URL = `http://localhost:${HUB_PORT}`;
+
 const pool = new Pool({ connectionString, ssl: { rejectUnauthorized: false } });
 
 async function runTreasuryTests() {
@@ -85,7 +88,7 @@ async function runTreasuryTests() {
     // válida (BUG-005), así que el test ejercita la verificación real.
     const whopSignature = crypto.createHmac('sha256', WHOP_WEBHOOK_SECRET).update(whopBody).digest('hex');
 
-    const whopRes = await fetch('http://localhost:3000/api/webhooks/whop', {
+    const whopRes = await fetch(`${BASE_URL}/api/webhooks/whop`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -101,9 +104,9 @@ async function runTreasuryTests() {
     }
     console.log('✅ Webhook Whop firmado y aceptado:', whopRes.status, whopData);
 
-    // Verificar balance actualizado en Neon
-    const balCheck1 = await pool.query('SELECT wallet_balance FROM users WHERE id = $1;', [user.id]);
-    console.log('   Balance tras depósito Whop ($19.99):', balCheck1.rows[0].wallet_balance, 'USD');
+    // Verificar activación de Pase PRO en Neon
+    const userCheck1 = await pool.query('SELECT wallet_balance, has_premium FROM users WHERE id = $1;', [user.id]);
+    console.log('   Membresía PRO activada:', userCheck1.rows[0].has_premium, '· Balance actual:', userCheck1.rows[0].wallet_balance, 'USD');
 
     // 3. Crear una Micro-Liga simulada con fecha vencida para probar el motor de cierre
     console.log('\n3️⃣ Probando Motor de Cierre Semanal de Ligas (/api/cron/settle-leagues)...');
@@ -122,7 +125,7 @@ async function runTreasuryTests() {
     `, [testLeague.id, user.id]);
 
     // Ejecutar el cierre a través del endpoint protegido de Cron
-    const cronRes = await fetch(`http://localhost:3000/api/cron/settle-leagues?secret=${encodeURIComponent(CRON_SECRET)}`);
+    const cronRes = await fetch(`${BASE_URL}/api/cron/settle-leagues?secret=${encodeURIComponent(CRON_SECRET)}`);
     const cronData = await cronRes.json();
     console.log('✅ Ligas liquidadas por Cron:', cronData.result?.settledLeaguesCount);
     console.log('   Total de premios dispersados:', cronData.result?.totalPrizesDisbursed, 'USD');
@@ -138,7 +141,7 @@ async function runTreasuryTests() {
       JWT_SECRET
     );
 
-    const payoutRes = await fetch('http://localhost:3000/api/payments/paypal/payout', {
+    const payoutRes = await fetch(`${BASE_URL}/api/payments/paypal/payout`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
